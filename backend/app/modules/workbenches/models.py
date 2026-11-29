@@ -20,6 +20,9 @@ from app.modules.auth.service import now
 
 
 class Workbench(Base):
+    member_application_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("member_applications.id"), index=True
+    )
     __tablename__ = "workbenches"
     __table_args__ = (UniqueConstraint("tenant_id", "package_name"),)
 

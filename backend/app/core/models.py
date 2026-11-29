@@ -1,6 +1,7 @@
 """Explicit metadata registry shared by Alembic and the application."""
 
 from app.modules.access_keys.models import AccessKey, AccessKeyPolicy
+from app.modules.applications.models import MemberApplication
 from app.modules.audit.models import AuditEvent
 from app.modules.auth.local_models import EnterpriseIdentity, LocalAccount
 from app.modules.auth.models import OrganizationOpeningFlow, RateLimit, WebSession
@@ -81,6 +82,7 @@ from app.modules.users.models import LoginIdentity, User
 from app.modules.workbenches.models import Workbench, WorkbenchPackage, WorkbenchVersion
 
 __all__ = [
+    "MemberApplication",
     "KnowledgeBase",
     "KnowledgeChunk",
     "KnowledgeDocument",

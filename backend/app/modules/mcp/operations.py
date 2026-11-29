@@ -159,6 +159,7 @@ async def update_service(
         setattr(row, key, value)
     row.version += 1
     if changed:
+        row.member_application_id = None
         row.enabled = False
         row.catalog_initialized = False
         for cls in (McpConnection, McpSnapshot, McpOAuthAttempt, McpPolicy, McpHealth):

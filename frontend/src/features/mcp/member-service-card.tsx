@@ -35,7 +35,7 @@ export function MemberServiceCard({ service }: { service: Service }) {
             ? '已连接'
             : configured
               ? '待验证'
-              : service.auth_mode === 'organization'
+              : ['organization', 'member_application'].includes(service.auth_mode)
                 ? '待管理员配置'
                 : '待配置凭据'
 

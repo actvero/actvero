@@ -58,7 +58,11 @@ async def connection_state(
     stored = await db.get(McpConnection, key, populate_existing=True)
     snap = await db.get(McpSnapshot, key)
     checked = snap.checked_at if snap else None
-    if row.auth_mode != "none" and not stored:
+    if row.auth_mode == "member_application" and not await credentials.bound_application(db, row):
+        return ConnectionState(
+            status="not_connected", action="contact_admin", error_code="application_required"
+        )
+    if row.auth_mode not in {"none", "member_application"} and not stored:
         action = (
             "configure"
             if row.auth_mode == "personal"

@@ -15,6 +15,7 @@ export const authNames = {
   organization: '组织凭据',
   personal: '个人凭据',
   oauth: '个人 OAuth',
+  member_application: '应用成员身份',
 }
 export function useMcp() {
   const { organization, user, csrf } = useOrganization()

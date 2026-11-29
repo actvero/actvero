@@ -5,6 +5,8 @@ from fastapi.security import HTTPBearer
 from sqlalchemy import ColumnElement, or_, select, true
 from sqlalchemy.orm import aliased
 
+from app.modules.applications.schemas import BackendRequest, BackendResponse
+from app.modules.applications.workbench import backend as call_backend
 from app.modules.auth.service import DB
 from app.modules.desktop.errors import fail
 from app.modules.desktop.resources import WORKBENCH_CONFIG, NativeActor, authorize
@@ -178,3 +180,8 @@ async def runtime_config(
         )
     except ValueError:
         fail(409, "workbench_config_incomplete", "请联系管理员补全工作台运行配置")
+
+
+@router.post("/backend", summary="以当前成员身份访问发布工作台的应用后端")
+async def workbench_backend(body: BackendRequest, request: Request, db: DB) -> BackendResponse:
+    return await call_backend(body, request, db)

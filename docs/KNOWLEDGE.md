@@ -84,7 +84,7 @@ PDF 和图片会发送至 MinerU，其他支持格式在服务内解析。在「
 
 ## 宿主集成与嵌入阅读器
 
-Odoo 等外部系统通过 [应用集成](APPLICATION-INTEGRATIONS.md) 使用应用 Key 创建知识库、上传文档、检索并签发原文阅读凭证。面向成员的个人集成接口前缀为 `/api/knowledge/v1`，使用 `Authorization: Bearer avk_…`。在个人「访问密钥」中新建密钥，选择「知识库检索与原文阅读」并勾选知识库；密钥只拥有所选库的 `read` 与 `invoke`。原有模型/MCP 密钥不会自动扩大到知识库。也可通过密钥 API 分别授予只读与检索权限。
+Odoo 等外部系统通过 [系统集成](APPLICATION-INTEGRATIONS.md) 使用应用 Key 创建知识库、上传文档、检索并签发原文阅读凭证。面向成员的个人集成接口前缀为 `/api/knowledge/v1`，使用 `Authorization: Bearer avk_…`。在个人「访问密钥」中新建密钥，选择「知识库检索与原文阅读」并勾选知识库；密钥只拥有所选库的 `read` 与 `invoke`。原有模型/MCP 密钥不会自动扩大到知识库。也可通过密钥 API 分别授予只读与检索权限。
 
 | 接口 | 权限与用途 |
 | --- | --- |

@@ -1,7 +1,7 @@
 {
   "resource_contract_version": 1,
   "minimum_migration": "115j_cli_consent",
-  "source_sha256": "233f32c8e245952368a923fd849ec2640b95dad7e80d9b4c88abea6c7f2e30fa",
+  "source_sha256": "bcc8154b373d0de949712bb82f4afb45a7b86093c70e114ffc63e169ab7d47bf",
   "roots": [
     "ArtifactCreate",
     "ArtifactView",
@@ -2560,7 +2560,8 @@
             "none",
             "organization",
             "personal",
-            "oauth"
+            "oauth",
+            "member_application"
           ],
           "title": "Auth Mode",
           "type": "string"
@@ -2687,7 +2688,8 @@
             "none",
             "organization",
             "personal",
-            "oauth"
+            "oauth",
+            "member_application"
           ],
           "title": "Auth Mode",
           "type": "string"
@@ -2834,7 +2836,8 @@
             "none",
             "organization",
             "personal",
-            "oauth"
+            "oauth",
+            "member_application"
           ],
           "title": "Auth Mode",
           "type": "string"
@@ -3038,7 +3041,8 @@
             "none",
             "organization",
             "personal",
-            "oauth"
+            "oauth",
+            "member_application"
           ],
           "title": "Auth Mode",
           "type": "string"

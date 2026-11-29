@@ -60,11 +60,11 @@ export function IntegrationsPage({
     )
   return (
     <PageShell
-      title='应用集成'
+      title='系统集成'
       action={
         <Button onClick={() => setCreating(true)}>
           <Plus data-icon='inline-start' />
-          创建应用
+          创建系统集成
         </Button>
       }
     >
@@ -74,13 +74,13 @@ export function IntegrationsPage({
         <RequestError error={query.error} retry={() => void query.refetch()} />
       ) : query.data.items.length === 0 ? (
         <NoItems
-          title='暂无应用'
-          detail='创建应用，为 Odoo、机器人或其他服务分配独立的访问权限。'
+          title='暂无系统集成'
+          detail='创建系统集成，为 Odoo、机器人或其他服务分配独立的访问权限。'
         />
       ) : (
         <>
           <IntegrationTable
-            headers={['应用名称', '状态', '已授权能力', '最近使用', '操作']}
+            headers={['集成名称', '状态', '已授权能力', '最近使用', '操作']}
           >
             {query.data.items.map((app) => (
               <TableRow key={app.id}>
@@ -126,7 +126,7 @@ export function IntegrationsPage({
             page={page}
             pageCount={Math.ceil(query.data.total / 20)}
             onPage={setPage}
-            unit='个应用'
+            unit='个集成'
           />
         </>
       )}
@@ -179,7 +179,7 @@ function CreateApplication({
     >
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>创建应用</DialogTitle>
+          <DialogTitle>创建系统集成</DialogTitle>
         </DialogHeader>
         <form
           className='flex flex-col gap-4'
@@ -205,7 +205,7 @@ function CreateApplication({
         >
           <FieldGroup>
             <Field>
-              <FieldLabel htmlFor='application-name'>应用名称</FieldLabel>
+              <FieldLabel htmlFor='application-name'>集成名称</FieldLabel>
               <Input
                 id='application-name'
                 value={name}
@@ -226,7 +226,7 @@ function CreateApplication({
               取消
             </Button>
             <Button disabled={busy || !name.trim()}>
-              {busy ? '创建中…' : '创建应用'}
+              {busy ? '创建中…' : '创建系统集成'}
             </Button>
           </DialogFooter>
         </form>
@@ -265,8 +265,8 @@ function ApplicationDetail({
   }
   return (
     <PageShell
-      title={app?.name ?? '应用集成'}
-      titleBefore={<PageBack onClick={back} label='返回应用集成' />}
+      title={app?.name ?? '系统集成'}
+      titleBefore={<PageBack onClick={back} label='返回系统集成' />}
       titleAfter={app && <ApplicationBadge app={app} />}
     >
       {query.isPending ? (

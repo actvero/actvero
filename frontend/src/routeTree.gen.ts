@@ -49,6 +49,7 @@ import { Route as AuthenticatedKnowledgeRouteImport } from './routes/_authentica
 import { Route as AuthenticatedIntegrationsRouteImport } from './routes/_authenticated/integrations'
 import { Route as AuthenticatedDepartmentsRouteImport } from './routes/_authenticated/departments'
 import { Route as AuthenticatedAuditRouteImport } from './routes/_authenticated/audit'
+import { Route as AuthenticatedApplicationsRouteImport } from './routes/_authenticated/applications'
 import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
 import { Route as AuthenticatedAccessKeysRouteImport } from './routes/_authenticated/access-keys'
 import { Route as PlatformSettingsIndexRouteImport } from './routes/platform.settings.index'
@@ -286,6 +287,12 @@ const AuthenticatedAuditRoute = AuthenticatedAuditRouteImport.update({
   path: '/audit',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedApplicationsRoute =
+  AuthenticatedApplicationsRouteImport.update({
+    id: '/applications',
+    path: '/applications',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedAccountRoute = AuthenticatedAccountRouteImport.update({
   id: '/account',
   path: '/account',
@@ -463,6 +470,7 @@ export interface FileRoutesByFullPath {
   '/setup': typeof SetupRoute
   '/access-keys': typeof AuthenticatedAccessKeysRoute
   '/account': typeof AuthenticatedAccountRoute
+  '/applications': typeof AuthenticatedApplicationsRoute
   '/audit': typeof AuthenticatedAuditRoute
   '/departments': typeof AuthenticatedDepartmentsRoute
   '/integrations': typeof AuthenticatedIntegrationsRoute
@@ -532,6 +540,7 @@ export interface FileRoutesByTo {
   '/setup': typeof SetupRoute
   '/access-keys': typeof AuthenticatedAccessKeysRoute
   '/account': typeof AuthenticatedAccountRoute
+  '/applications': typeof AuthenticatedApplicationsRoute
   '/audit': typeof AuthenticatedAuditRoute
   '/departments': typeof AuthenticatedDepartmentsRoute
   '/integrations': typeof AuthenticatedIntegrationsRoute
@@ -602,6 +611,7 @@ export interface FileRoutesById {
   '/setup': typeof SetupRoute
   '/_authenticated/access-keys': typeof AuthenticatedAccessKeysRoute
   '/_authenticated/account': typeof AuthenticatedAccountRoute
+  '/_authenticated/applications': typeof AuthenticatedApplicationsRoute
   '/_authenticated/audit': typeof AuthenticatedAuditRoute
   '/_authenticated/departments': typeof AuthenticatedDepartmentsRoute
   '/_authenticated/integrations': typeof AuthenticatedIntegrationsRoute
@@ -674,6 +684,7 @@ export interface FileRouteTypes {
     | '/setup'
     | '/access-keys'
     | '/account'
+    | '/applications'
     | '/audit'
     | '/departments'
     | '/integrations'
@@ -743,6 +754,7 @@ export interface FileRouteTypes {
     | '/setup'
     | '/access-keys'
     | '/account'
+    | '/applications'
     | '/audit'
     | '/departments'
     | '/integrations'
@@ -812,6 +824,7 @@ export interface FileRouteTypes {
     | '/setup'
     | '/_authenticated/access-keys'
     | '/_authenticated/account'
+    | '/_authenticated/applications'
     | '/_authenticated/audit'
     | '/_authenticated/departments'
     | '/_authenticated/integrations'
@@ -1168,6 +1181,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAuditRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/applications': {
+      id: '/_authenticated/applications'
+      path: '/applications'
+      fullPath: '/applications'
+      preLoaderRoute: typeof AuthenticatedApplicationsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/account': {
       id: '/_authenticated/account'
       path: '/account'
@@ -1404,6 +1424,7 @@ const AuthenticatedSystemRouteWithChildren =
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAccessKeysRoute: typeof AuthenticatedAccessKeysRoute
   AuthenticatedAccountRoute: typeof AuthenticatedAccountRoute
+  AuthenticatedApplicationsRoute: typeof AuthenticatedApplicationsRoute
   AuthenticatedAuditRoute: typeof AuthenticatedAuditRoute
   AuthenticatedDepartmentsRoute: typeof AuthenticatedDepartmentsRoute
   AuthenticatedIntegrationsRoute: typeof AuthenticatedIntegrationsRoute
@@ -1439,6 +1460,7 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAccessKeysRoute: AuthenticatedAccessKeysRoute,
   AuthenticatedAccountRoute: AuthenticatedAccountRoute,
+  AuthenticatedApplicationsRoute: AuthenticatedApplicationsRoute,
   AuthenticatedAuditRoute: AuthenticatedAuditRoute,
   AuthenticatedDepartmentsRoute: AuthenticatedDepartmentsRoute,
   AuthenticatedIntegrationsRoute: AuthenticatedIntegrationsRoute,

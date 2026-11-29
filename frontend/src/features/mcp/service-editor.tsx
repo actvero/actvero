@@ -71,7 +71,13 @@ const schema = z.object({
   icon: z.string(),
   transport: z.enum(['http', 'sse']),
   url: z.string().trim(),
-  auth_mode: z.enum(['none', 'organization', 'personal', 'oauth']),
+  auth_mode: z.enum([
+    'none',
+    'organization',
+    'personal',
+    'oauth',
+    'member_application',
+  ]),
   credential_fields: z.array(
     z.object({
       key: z.string(),
@@ -572,6 +578,11 @@ export function ServiceEditor({
                   </FormItem>
                 )}
               />
+              {mode === 'member_application' && (
+                <p className='text-sm text-muted-foreground'>
+                  保存后，请在组织管理的「应用」中关联同一后端。
+                </p>
+              )}
               {['personal', 'organization'].includes(mode) && (
                 <>
                   <div className='flex flex-col gap-2'>

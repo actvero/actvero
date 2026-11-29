@@ -75,7 +75,7 @@ class Connector(BaseModel):
     description: str
     icon: str
     examples: list[str]
-    auth_mode: Literal["none", "organization", "personal", "oauth"]
+    auth_mode: Literal["none", "organization", "personal", "oauth", "member_application"]
     credential_fields: list[PersonalField] = Field(
         description="仅 personal 返回表单字段，不含秘密或头部配置。"
     )

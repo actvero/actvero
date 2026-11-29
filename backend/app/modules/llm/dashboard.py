@@ -236,7 +236,7 @@ async def usage_dashboard(
                     else "unknown"
                 )
                 member_name = (
-                    "应用集成"
+                    "系统集成"
                     if call.application_id
                     else "组织知识库"
                     if organization_call

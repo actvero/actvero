@@ -926,6 +926,75 @@ export interface paths {
         patch: operations["update_profile_api_v1_account_profile_patch"];
         trace?: never;
     };
+    "/api/v1/applications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Apps */
+        get: operations["list_apps_api_v1_applications_get"];
+        put?: never;
+        /** Create App */
+        post: operations["create_app_api_v1_applications_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/applications/introspect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Introspect */
+        post: operations["introspect_api_v1_applications_introspect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/applications/{app_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update App */
+        put: operations["update_app_api_v1_applications__app_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/applications/{app_id}/rotate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rotate */
+        post: operations["rotate_api_v1_applications__app_id__rotate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/callback": {
         parameters: {
             query?: never;
@@ -1958,6 +2027,23 @@ export interface paths {
         get: operations["catalog_api_v1_desktop_workbenches_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/desktop/workbenches/backend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 以当前成员身份访问发布工作台的应用后端 */
+        post: operations["workbench_backend_api_v1_desktop_workbenches_backend_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8096,6 +8182,53 @@ export interface components {
             /** Currency */
             currency: string;
         };
+        /** AppIdentity */
+        AppIdentity: {
+            /**
+             * Active
+             * @default true
+             * @constant
+             */
+            active: true;
+            /**
+             * Application Id
+             * Format: uuid
+             */
+            application_id: string;
+            /** Expires At */
+            expires_at: number;
+            /**
+             * Member Id
+             * Format: uuid
+             */
+            member_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Organization Id
+             * Format: uuid
+             */
+            organization_id: string;
+            /**
+             * Resource Id
+             * Format: uuid
+             */
+            resource_id: string;
+            /** Role */
+            role: string;
+            /** Scope */
+            scope: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+        };
+        /** AppIntrospection */
+        AppIntrospection: {
+            /** Token */
+            token: string;
+        };
         /** ApplicationCallStatus */
         ApplicationCallStatus: {
             /**
@@ -8272,6 +8405,22 @@ export interface components {
             items: components["schemas"]["ApplicationView"][];
             /** Total */
             total: number;
+        };
+        /** ApplicationRegistration */
+        ApplicationRegistration: {
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
+            /** Mcp Services */
+            mcp_services?: string[];
+            /** Name */
+            name: string;
+            /** Origin */
+            origin: string;
+            /** Workbenches */
+            workbenches?: string[];
         };
         /** ApplicationUpdate */
         ApplicationUpdate: {
@@ -8497,6 +8646,48 @@ export interface components {
             }[] | null;
             /** Weight */
             weight: number;
+        };
+        /** BackendRequest */
+        BackendRequest: {
+            body?: components["schemas"]["JsonValue"];
+            /**
+             * Method
+             * @default GET
+             * @enum {string}
+             */
+            method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+            /** Path */
+            path: string;
+            /** Sha256 */
+            sha256: string;
+            /**
+             * Version Id
+             * Format: uuid
+             */
+            version_id: string;
+            /**
+             * Workbench Id
+             * Format: uuid
+             */
+            workbench_id: string;
+        };
+        /** BackendResponse */
+        BackendResponse: {
+            data: components["schemas"]["JsonValue"];
+            /** Status */
+            status: number;
+        };
+        /** BindingOption */
+        BindingOption: {
+            /** Application Id */
+            application_id: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
         };
         /** BindingState */
         BindingState: {
@@ -10298,7 +10489,7 @@ export interface components {
              * Auth Mode
              * @enum {string}
              */
-            auth_mode: "none" | "organization" | "personal" | "oauth";
+            auth_mode: "none" | "organization" | "personal" | "oauth" | "member_application";
             /**
              * Capability Revisions
              * @description 本连接已发现且获准的 kind+key；修订仅为最近目录证据，不是实时可用保证。
@@ -13450,6 +13641,15 @@ export interface components {
             committed: boolean;
             result?: components["schemas"]["ImportResult"] | null;
         };
+        /** InactiveGrant */
+        InactiveGrant: {
+            /**
+             * Active
+             * @default false
+             * @constant
+             */
+            active: false;
+        };
         /** InferenceConflictDetail */
         InferenceConflictDetail: {
             /**
@@ -14668,7 +14868,7 @@ export interface components {
              * @default none
              * @enum {string}
              */
-            auth_mode: "none" | "organization" | "personal" | "oauth";
+            auth_mode: "none" | "organization" | "personal" | "oauth" | "member_application";
             connection_options?: components["schemas"]["ConnectionOptions"];
             /** Credential Fields */
             credential_fields?: components["schemas"]["CredentialField"][];
@@ -14731,7 +14931,7 @@ export interface components {
              * @default none
              * @enum {string}
              */
-            auth_mode: "none" | "organization" | "personal" | "oauth";
+            auth_mode: "none" | "organization" | "personal" | "oauth" | "member_application";
             connection_options?: components["schemas"]["ConnectionOptions"];
             /** Credential Fields */
             credential_fields?: components["schemas"]["CredentialField"][];
@@ -14795,7 +14995,7 @@ export interface components {
              * @default none
              * @enum {string}
              */
-            auth_mode: "none" | "organization" | "personal" | "oauth";
+            auth_mode: "none" | "organization" | "personal" | "oauth" | "member_application";
             /** Checked At */
             checked_at: string | null;
             /** Configured */
@@ -14876,7 +15076,7 @@ export interface components {
              * @default none
              * @enum {string}
              */
-            auth_mode: "none" | "organization" | "personal" | "oauth";
+            auth_mode: "none" | "organization" | "personal" | "oauth" | "member_application";
             connection_options?: components["schemas"]["ConnectionOptions"];
             /** Credential Fields */
             credential_fields?: components["schemas"]["CredentialField"][];
@@ -14953,6 +15153,15 @@ export interface components {
              */
             session_id: string;
             user: components["schemas"]["UserView"];
+        };
+        /** MemberApplicationCatalog */
+        MemberApplicationCatalog: {
+            /** Items */
+            items: components["schemas"]["RegistrationView"][];
+            /** Mcp Services */
+            mcp_services: components["schemas"]["BindingOption"][];
+            /** Workbenches */
+            workbenches: components["schemas"]["BindingOption"][];
         };
         /** MemberChange */
         MemberChange: {
@@ -17770,6 +17979,53 @@ export interface components {
              */
             mode: "invite" | "approval" | "self_service";
         };
+        /** RegistrationSecret */
+        RegistrationSecret: {
+            application: components["schemas"]["RegistrationView"];
+            /** Secret */
+            secret: string;
+        };
+        /** RegistrationUpdate */
+        RegistrationUpdate: {
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
+            /** Mcp Services */
+            mcp_services?: string[];
+            /** Name */
+            name: string;
+            /** Origin */
+            origin: string;
+            /** Version */
+            version: number;
+            /** Workbenches */
+            workbenches?: string[];
+        };
+        /** RegistrationView */
+        RegistrationView: {
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Mcp Services */
+            mcp_services?: string[];
+            /** Name */
+            name: string;
+            /** Origin */
+            origin: string;
+            /** Version */
+            version: number;
+            /** Workbenches */
+            workbenches?: string[];
+        };
         /** ReleaseEventView */
         ReleaseEventView: {
             /** Action */
@@ -18470,6 +18726,11 @@ export interface components {
              * @default 0
              */
             min: number;
+        };
+        /** SecretRotation */
+        SecretRotation: {
+            /** Version */
+            version: number;
         };
         /** SessionView */
         SessionView: {
@@ -22628,6 +22889,162 @@ export interface operations {
             };
         };
     };
+    list_apps_api_v1_applications_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberApplicationCatalog"];
+                };
+            };
+        };
+    };
+    create_app_api_v1_applications_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplicationRegistration"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationSecret"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    introspect_api_v1_applications_introspect_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppIntrospection"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppIdentity"] | components["schemas"]["InactiveGrant"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_app_api_v1_applications__app_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                app_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rotate_api_v1_applications__app_id__rotate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                app_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecretRotation"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationSecret"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     callback_api_v1_auth_callback_get: {
         parameters: {
             query?: never;
@@ -26666,6 +27083,84 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DesktopErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DesktopErrorResponse"];
+                };
+            };
+        };
+    };
+    workbench_backend_api_v1_desktop_workbenches_backend_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BackendRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackendResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DesktopErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DesktopErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DesktopErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DesktopErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Service Unavailable */
