@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { Ellipsis, EyeOff, Trash2 } from 'lucide-react'
+import { Ellipsis, EyeOff, Trash2, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import { api } from '@/lib/api'
 import { Button } from '@/components/ui/button'
@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { RequestError } from '@/components/request-state'
+import { ExpertScopeDialog } from './scope-dialog'
 import { useExperts, type Expert, type ExpertSummary } from './shared'
 
 export function ExpertActions({
@@ -24,7 +25,7 @@ export function ExpertActions({
   changed,
   deleted,
 }: {
-  expert: ExpertSummary
+  expert: Expert | ExpertSummary
   edit?: boolean
   disabled?: boolean
   changed?: (expert: Expert) => void
@@ -33,14 +34,15 @@ export function ExpertActions({
   const { key, csrf, refresh } = useExperts()
   const client = useQueryClient()
   const [selection, setSelection] = useState<{
-    action: 'delete' | 'withdraw'
-    expert: ExpertSummary
+    action: 'delete' | 'withdraw' | 'scope'
+    expert: Expert | ExpertSummary
   }>()
+  const menuTrigger = useRef<HTMLButtonElement>(null)
   const action = selection?.action
   const target = selection?.expert ?? expert
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<unknown>()
-  function choose(next: 'delete' | 'withdraw') {
+  function choose(next: 'delete' | 'withdraw' | 'scope') {
     setError(undefined)
     setSelection({ action: next, expert })
   }
@@ -61,6 +63,7 @@ export function ExpertActions({
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
+              ref={menuTrigger}
               type='button'
               variant='ghost'
               size='icon'
@@ -72,6 +75,10 @@ export function ExpertActions({
           </DropdownMenuTrigger>
           <DropdownMenuContent align='end'>
             <DropdownMenuGroup>
+              <DropdownMenuItem onSelect={() => choose('scope')}>
+                <Users />
+                使用范围
+              </DropdownMenuItem>
               {expert.current_release && (
                 <>
                   <DropdownMenuItem onSelect={() => choose('withdraw')}>
@@ -92,7 +99,20 @@ export function ExpertActions({
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
-      {action && (
+      {action === 'scope' && (
+        <ExpertScopeDialog
+          expert={target}
+          close={() => setSelection(undefined)}
+          returnFocus={() => menuTrigger.current?.focus()}
+          saved={(result) => {
+            client.setQueryData([...key, 'detail', result.id], result)
+            changed?.(result)
+            setSelection(undefined)
+            void refresh()
+          }}
+        />
+      )}
+      {(action === 'delete' || action === 'withdraw') && (
         <ConfirmDialog
           open
           title={

@@ -118,12 +118,39 @@ async function show({ fail = false, paginated = false, detail = false } = {}) {
       }
       return Response.json(current)
     }
+    if (url.endsWith('/scope') && init.method === 'PUT') {
+      const input = JSON.parse(String(init.body))
+      current = {
+        ...current,
+        audience: input.audience,
+        revision: current.revision + 1,
+      }
+      return Response.json(current)
+    }
     if (url.includes('/experts?')) {
       const n = Number(
         new URL(url, 'http://localhost').searchParams.get('page')
       )
       return Response.json({
-        items: exists || (paginated && n === 1) ? [current] : [],
+        items:
+          exists || (paginated && n === 1)
+            ? [
+                {
+                  id: current.id,
+                  name: current.name,
+                  avatar: current.avatar,
+                  description: current.description,
+                  category: current.category,
+                  audience: current.audience,
+                  current_release: current.current_release,
+                  has_changes: current.has_changes,
+                  status: current.status,
+                  dependency_issues: current.dependency_issues,
+                  revision: current.revision,
+                  metadata_revision: current.metadata_revision,
+                },
+              ]
+            : [],
         total: paginated ? (exists ? 21 : 20) : exists ? 1 : 0,
         page: n,
         page_size: 20,
@@ -199,6 +226,31 @@ it('整行点击进入维护，头像名称区和编辑入口保留真实路由�
   await expect
     .element(page.getByLabelText('工作指令'))
     .toHaveValue('核实后整理周报')
+})
+
+it('在列表中设置已发布专家的范围，保存后更新当前行', async () => {
+  const { router, fetcher } = await show()
+  const trigger = page.getByRole('button', { name: '更多专家操作 周报专家' })
+  await userEvent.click(trigger)
+  await userEvent.click(page.getByRole('menuitem', { name: '使用范围' }))
+  const dialog = page.getByRole('dialog', { name: '周报专家 · 使用范围' })
+  await expect
+    .element(dialog.getByText(/保存后立即应用于当前发布版本/))
+    .toBeVisible()
+  await userEvent.click(dialog.getByLabelText('谁可以使用这位专家'))
+  await userEvent.click(page.getByRole('option', { name: '组织全员' }))
+  await userEvent.click(dialog.getByRole('button', { name: '保存范围' }))
+  await expect
+    .element(page.getByRole('cell', { name: '组织全员' }))
+    .toBeVisible()
+  expect(router.state.location.pathname).toBe('/experts')
+  const writes = fetcher.mock.calls.filter(([, init]) => init.method !== 'GET')
+  expect(writes).toHaveLength(1)
+  expect(writes[0][0]).toBe('/api/v1/experts/expert-a/scope')
+  expect(JSON.parse(String(writes[0][1].body))).toMatchObject({
+    audience: 'organization',
+    revision: 3,
+  })
 })
 
 it('更多操作不触发行导航，取消不删除，确认后以修订号删除并刷新列表', async () => {
