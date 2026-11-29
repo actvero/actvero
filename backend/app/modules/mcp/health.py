@@ -47,7 +47,12 @@ async def probe(app: FastAPI, service_id: UUID, owner_id: UUID) -> bool:
             return False
         await db.refresh(row)
         options = ConnectionOptions.model_validate(row.connection_options or {})
-        if not row.enabled or not options.health_enabled or row.transport == "builtin":
+        if (
+            not row.enabled
+            or not options.health_enabled
+            or row.transport == "builtin"
+            or row.auth_mode == "member_application"
+        ):
             return False
         actor_id, actor_name = None, "系统"
         if row.auth_mode in ("personal", "oauth"):
@@ -130,6 +135,7 @@ async def check_once(app: FastAPI) -> None:
             if (
                 not (row.connection_options or {}).get("health_enabled")
                 or row.transport == "builtin"
+                or row.auth_mode == "member_application"
             ):
                 continue
             if row.auth_mode in ("personal", "oauth"):

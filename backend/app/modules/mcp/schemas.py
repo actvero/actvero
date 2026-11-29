@@ -104,7 +104,7 @@ class McpServiceInput(McpPresentation):
     audience: Literal["organization", "selected"] = "organization"
     member_ids: list[UUID] = Field(default_factory=list, max_length=1000)
     department_grants: list[DepartmentGrant] | None = Field(default=None, max_length=100)
-    auth_mode: Literal["none", "organization", "personal", "oauth"] = "none"
+    auth_mode: Literal["none", "organization", "personal", "oauth", "member_application"] = "none"
     credential_fields: list[CredentialField] = Field(default_factory=list, max_length=10)
     oauth: OAuthConfig | None = None
 

@@ -13,6 +13,9 @@ from app.modules.auth.service import now
 
 
 class McpService(Base):
+    member_application_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("member_applications.id"), index=True
+    )
     __tablename__ = "mcp_services"
     __table_args__ = (UniqueConstraint("tenant_id", "name"),)
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)

@@ -29,7 +29,7 @@ from app.modules.llm.models import ModelCall, UsageSettlement
 from app.modules.members.service import Access, record
 
 router = APIRouter(prefix="/api/v1/integrations", tags=["application-integrations"])
-bearer = HTTPBearer(scheme_name="ApplicationKey", description="组织应用集成签发的 avi_ 密钥。")
+bearer = HTTPBearer(scheme_name="ApplicationKey", description="组织系统集成签发的 avi_ 密钥。")
 public = APIRouter(prefix="/api/integrations/v1", dependencies=[Depends(bearer)])
 public.include_router(catalog.router)
 public.include_router(knowledge.router)
@@ -38,7 +38,7 @@ public.include_router(knowledge.router)
 async def administrator(request: Request, db: DB, *, write: bool = False) -> Access:
     actor = await own_access(request, db, write=write, allow_platform_elevation=False)
     if actor.member.role != "administrator":
-        fail(403, "administrator_required", "仅组织管理员可以管理应用集成")
+        fail(403, "administrator_required", "仅组织管理员可以管理系统集成")
     return actor
 
 

@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.auth.service import now, provider
 from app.modules.integrations.actor import ApplicationActor
 from app.modules.mcp.activity import add_activity
-from app.modules.mcp.credentials import connection_guard, headers_for, owner
+from app.modules.mcp.credentials import bound_application, connection_guard, headers_for, owner
 from app.modules.mcp.models import (
     McpConnection,
     McpContent,
@@ -162,6 +162,7 @@ async def view(db: AsyncSession, service: McpService, actor: BusinessActor) -> M
         credential_fields=service.credential_fields,
         oauth=service.oauth,
         configured=service.auth_mode == "none"
+        or (service.auth_mode == "member_application" and await bound_application(db, service))
         or await db.get(McpConnection, (service.id, owner(service, actor))) is not None,
         checked_at=snapshot.checked_at if snapshot else None,
         error=snapshot.error if snapshot else None,
@@ -211,7 +212,7 @@ async def _refresh(
     actor: BusinessActor | ApplicationActor,
     guard: DispatchGuard | None = None,
 ) -> McpCapabilities:
-    headers, secrets = await headers_for(request, db, service, actor)
+    headers, secrets = await headers_for(request, db, service, actor, scope="mcp:discover")
     check_connection = connection_guard(request, db, service, actor)
     await check_connection()
     if guard:
@@ -294,7 +295,7 @@ async def _run(
         raise HTTPException(403, "该能力未开放")
     if len(json.dumps(body.arguments)) > 100000:
         raise HTTPException(422, "输入参数过大")
-    headers, secrets = await headers_for(request, db, service, actor)
+    headers, secrets = await headers_for(request, db, service, actor, scope="mcp:invoke")
     check_connection = connection_guard(request, db, service, actor)
     await check_connection()
     if guard:

@@ -249,7 +249,7 @@ export function ServiceCard({ service }: { service: Service }) {
                             <Pencil />
                             编辑
                           </DropdownMenuItem>
-                          {service.auth_mode !== 'none' && (
+                          {!['none', 'member_application'].includes(service.auth_mode) && (
                             <DropdownMenuItem
                               onSelect={() => setCredentials(true)}
                             >

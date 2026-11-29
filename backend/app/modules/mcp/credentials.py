@@ -7,6 +7,7 @@ from fastapi import HTTPException, Request
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.applications.models import MemberApplication
 from app.modules.auth.service import now, provider
 from app.modules.integrations.actor import ApplicationActor
 from app.modules.mcp.models import McpConnection, McpHealth, McpService, McpSnapshot
@@ -16,8 +17,20 @@ from app.modules.members.service import BusinessActor
 SHARED = UUID(int=0)
 
 
+async def bound_application(db: AsyncSession, row: McpService) -> bool:
+    return bool(
+        row.member_application_id
+        and await db.scalar(
+            select(MemberApplication.enabled).where(
+                MemberApplication.id == row.member_application_id,
+                MemberApplication.tenant_id == row.tenant_id,
+            )
+        )
+    )
+
+
 def owner(service: McpService, actor: BusinessActor | ApplicationActor) -> UUID:
-    if service.auth_mode in {"personal", "oauth"}:
+    if service.auth_mode in {"personal", "oauth", "member_application"}:
         if isinstance(actor, ApplicationActor):
             raise HTTPException(403, "此 MCP 服务需要个人凭据")
         return actor.member.id
@@ -36,8 +49,26 @@ def connection_guard(
     key = (service.id, owner(service, actor))
     stamp = getattr(request.state, "mcp_credentials", {}).get(key)
 
+    binding = getattr(request.state, "member_app_binding", None)
+    mode = service.auth_mode
+
     async def check() -> None:
-        if service.auth_mode == "none":
+        if mode == "none":
+            return
+        if mode == "member_application":
+            current = (
+                await db.execute(
+                    select(MemberApplication.id, MemberApplication.version, McpService.version)
+                    .join(McpService, McpService.member_application_id == MemberApplication.id)
+                    .where(
+                        McpService.id == key[0],
+                        McpService.auth_mode == mode,
+                        MemberApplication.enabled.is_(True),
+                    )
+                )
+            ).one_or_none()
+            if current is None or tuple(current) != binding:
+                raise HTTPException(409, "应用授权已变化，请重新验证")
             return
         # Scalar reads cannot reuse a stale ORM connection after disconnect/replacement.
         sealed = await db.scalar(
@@ -80,8 +111,18 @@ async def store(
 
 
 async def headers_for(
-    request: Request, db: AsyncSession, service: McpService, actor: BusinessActor | ApplicationActor
+    request: Request,
+    db: AsyncSession,
+    service: McpService,
+    actor: BusinessActor | ApplicationActor,
+    *,
+    scope: str = "mcp:invoke",
 ) -> tuple[dict[str, str], list[str]]:
+    if service.auth_mode == "member_application":
+        from app.modules.applications.authority import mcp_token
+
+        token = await mcp_token(request, db, service, actor, scope)
+        return {"Authorization": "Bearer " + token}, [token]
     return await headers_for_owner(request, db, service, owner(service, actor))
 
 

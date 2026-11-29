@@ -19,6 +19,7 @@ from app.core.database import Database
 from app.core.errors import register_error_handlers
 from app.modules.access_keys.router import router as access_keys_router
 from app.modules.account.router import router as account_router
+from app.modules.applications.router import router as member_apps_router
 from app.modules.audit.router import router as audit_router
 from app.modules.auth.enterprise_router import router as enterprise_router
 from app.modules.auth.local import LocalIdentity
@@ -292,6 +293,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         account_router,
         access_keys_router,
         integrations_router,
+        member_apps_router,
         application_api_router,
         setup_router,
         organization_settings_router,

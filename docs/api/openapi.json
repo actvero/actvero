@@ -174,6 +174,84 @@
         "title": "AmountBucket",
         "type": "object"
       },
+      "AppIdentity": {
+        "properties": {
+          "active": {
+            "const": true,
+            "default": true,
+            "title": "Active",
+            "type": "boolean"
+          },
+          "application_id": {
+            "format": "uuid",
+            "title": "Application Id",
+            "type": "string"
+          },
+          "expires_at": {
+            "title": "Expires At",
+            "type": "integer"
+          },
+          "member_id": {
+            "format": "uuid",
+            "title": "Member Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "organization_id": {
+            "format": "uuid",
+            "title": "Organization Id",
+            "type": "string"
+          },
+          "resource_id": {
+            "format": "uuid",
+            "title": "Resource Id",
+            "type": "string"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "scope": {
+            "title": "Scope",
+            "type": "string"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "application_id",
+          "user_id",
+          "member_id",
+          "organization_id",
+          "name",
+          "role",
+          "scope",
+          "resource_id",
+          "expires_at"
+        ],
+        "title": "AppIdentity",
+        "type": "object"
+      },
+      "AppIntrospection": {
+        "properties": {
+          "token": {
+            "maxLength": 4096,
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "title": "AppIntrospection",
+        "type": "object"
+      },
       "ApplicationCallStatus": {
         "properties": {
           "id": {
@@ -515,6 +593,51 @@
           "total"
         ],
         "title": "ApplicationPage",
+        "type": "object"
+      },
+      "ApplicationRegistration": {
+        "additionalProperties": false,
+        "properties": {
+          "enabled": {
+            "default": true,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "mcp_services": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 500,
+            "title": "Mcp Services",
+            "type": "array"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "origin": {
+            "maxLength": 500,
+            "title": "Origin",
+            "type": "string"
+          },
+          "workbenches": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 500,
+            "title": "Workbenches",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "origin"
+        ],
+        "title": "ApplicationRegistration",
         "type": "object"
       },
       "ApplicationUpdate": {
@@ -1199,6 +1322,104 @@
           "estimates"
         ],
         "title": "AttemptView",
+        "type": "object"
+      },
+      "BackendRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "$ref": "#/components/schemas/JsonValue"
+          },
+          "method": {
+            "default": "GET",
+            "enum": [
+              "GET",
+              "POST",
+              "PUT",
+              "PATCH",
+              "DELETE"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "path": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Path",
+            "type": "string"
+          },
+          "sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Sha256",
+            "type": "string"
+          },
+          "version_id": {
+            "format": "uuid",
+            "title": "Version Id",
+            "type": "string"
+          },
+          "workbench_id": {
+            "format": "uuid",
+            "title": "Workbench Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workbench_id",
+          "version_id",
+          "sha256",
+          "path"
+        ],
+        "title": "BackendRequest",
+        "type": "object"
+      },
+      "BackendResponse": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/JsonValue"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "data"
+        ],
+        "title": "BackendResponse",
+        "type": "object"
+      },
+      "BindingOption": {
+        "properties": {
+          "application_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Application Id"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "application_id"
+        ],
+        "title": "BindingOption",
         "type": "object"
       },
       "BindingState": {
@@ -6500,7 +6721,8 @@
               "none",
               "organization",
               "personal",
-              "oauth"
+              "oauth",
+              "member_application"
             ],
             "title": "Auth Mode",
             "type": "string"
@@ -14102,6 +14324,18 @@
         "title": "ImportStatus",
         "type": "object"
       },
+      "InactiveGrant": {
+        "properties": {
+          "active": {
+            "const": false,
+            "default": false,
+            "title": "Active",
+            "type": "boolean"
+          }
+        },
+        "title": "InactiveGrant",
+        "type": "object"
+      },
       "InferenceConflictDetail": {
         "properties": {
           "call_id": {
@@ -17085,7 +17319,8 @@
               "none",
               "organization",
               "personal",
-              "oauth"
+              "oauth",
+              "member_application"
             ],
             "title": "Auth Mode",
             "type": "string"
@@ -17228,7 +17463,8 @@
               "none",
               "organization",
               "personal",
-              "oauth"
+              "oauth",
+              "member_application"
             ],
             "title": "Auth Mode",
             "type": "string"
@@ -17375,7 +17611,8 @@
               "none",
               "organization",
               "personal",
-              "oauth"
+              "oauth",
+              "member_application"
             ],
             "title": "Auth Mode",
             "type": "string"
@@ -17579,7 +17816,8 @@
               "none",
               "organization",
               "personal",
-              "oauth"
+              "oauth",
+              "member_application"
             ],
             "title": "Auth Mode",
             "type": "string"
@@ -17767,6 +18005,38 @@
           "reauthenticate_at"
         ],
         "title": "Me",
+        "type": "object"
+      },
+      "MemberApplicationCatalog": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RegistrationView"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "mcp_services": {
+            "items": {
+              "$ref": "#/components/schemas/BindingOption"
+            },
+            "title": "Mcp Services",
+            "type": "array"
+          },
+          "workbenches": {
+            "items": {
+              "$ref": "#/components/schemas/BindingOption"
+            },
+            "title": "Workbenches",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "workbenches",
+          "mcp_services"
+        ],
+        "title": "MemberApplicationCatalog",
         "type": "object"
       },
       "MemberChange": {
@@ -25258,6 +25528,131 @@
         "title": "RegistrationPolicyView",
         "type": "object"
       },
+      "RegistrationSecret": {
+        "properties": {
+          "application": {
+            "$ref": "#/components/schemas/RegistrationView"
+          },
+          "secret": {
+            "title": "Secret",
+            "type": "string"
+          }
+        },
+        "required": [
+          "application",
+          "secret"
+        ],
+        "title": "RegistrationSecret",
+        "type": "object"
+      },
+      "RegistrationUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "enabled": {
+            "default": true,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "mcp_services": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 500,
+            "title": "Mcp Services",
+            "type": "array"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "origin": {
+            "maxLength": 500,
+            "title": "Origin",
+            "type": "string"
+          },
+          "version": {
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          },
+          "workbenches": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 500,
+            "title": "Workbenches",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "origin",
+          "version"
+        ],
+        "title": "RegistrationUpdate",
+        "type": "object"
+      },
+      "RegistrationView": {
+        "additionalProperties": false,
+        "properties": {
+          "enabled": {
+            "default": true,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "mcp_services": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 500,
+            "title": "Mcp Services",
+            "type": "array"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "origin": {
+            "maxLength": 500,
+            "title": "Origin",
+            "type": "string"
+          },
+          "version": {
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          },
+          "workbenches": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 500,
+            "title": "Workbenches",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "origin",
+          "version",
+          "id"
+        ],
+        "title": "RegistrationView",
+        "type": "object"
+      },
       "ReleaseEventView": {
         "properties": {
           "action": {
@@ -27247,6 +27642,20 @@
           }
         },
         "title": "SamplingRule",
+        "type": "object"
+      },
+      "SecretRotation": {
+        "properties": {
+          "version": {
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "title": "SecretRotation",
         "type": "object"
       },
       "SessionView": {
@@ -31523,7 +31932,7 @@
     },
     "securitySchemes": {
       "ApplicationKey": {
-        "description": "组织应用集成签发的 avi_ 密钥。",
+        "description": "组织系统集成签发的 avi_ 密钥。",
         "scheme": "bearer",
         "type": "http"
       },
@@ -31553,6 +31962,11 @@
       },
       "McpResource": {
         "description": "由 /desktop/resource-tokens 获取。目录用 mcp:catalog；协议用 mcp:<服务ID>。只有 /api/mcp/services/<服务ID> 协议入口另接受应用密钥和个人访问密钥；/desktop/* 接口仍需桌面令牌。",
+        "scheme": "bearer",
+        "type": "http"
+      },
+      "MemberApplicationSecret": {
+        "description": "应用服务端用于验证成员身份的专用密钥",
         "scheme": "bearer",
         "type": "http"
       },
@@ -35364,6 +35778,226 @@
         "summary": "Update Profile",
         "tags": [
           "account"
+        ]
+      }
+    },
+    "/api/v1/applications": {
+      "get": {
+        "operationId": "list_apps_api_v1_applications_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberApplicationCatalog"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Apps",
+        "tags": [
+          "member-applications"
+        ]
+      },
+      "post": {
+        "operationId": "create_app_api_v1_applications_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplicationRegistration"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistrationSecret"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create App",
+        "tags": [
+          "member-applications"
+        ]
+      }
+    },
+    "/api/v1/applications/introspect": {
+      "post": {
+        "operationId": "introspect_api_v1_applications_introspect_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppIntrospection"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/AppIdentity"
+                    },
+                    {
+                      "$ref": "#/components/schemas/InactiveGrant"
+                    }
+                  ],
+                  "title": "Response Introspect Api V1 Applications Introspect Post"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "MemberApplicationSecret": []
+          }
+        ],
+        "summary": "Introspect",
+        "tags": [
+          "member-applications"
+        ]
+      }
+    },
+    "/api/v1/applications/{app_id}": {
+      "put": {
+        "operationId": "update_app_api_v1_applications__app_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "app_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "App Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegistrationUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistrationView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update App",
+        "tags": [
+          "member-applications"
+        ]
+      }
+    },
+    "/api/v1/applications/{app_id}/rotate": {
+      "post": {
+        "operationId": "rotate_api_v1_applications__app_id__rotate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "app_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "App Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SecretRotation"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistrationSecret"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rotate",
+        "tags": [
+          "member-applications"
         ]
       }
     },
@@ -40648,6 +41282,102 @@
           }
         ],
         "summary": "列出当前成员可使用的工作台",
+        "tags": [
+          "desktop-workbenches"
+        ]
+      }
+    },
+    "/api/v1/desktop/workbenches/backend": {
+      "post": {
+        "operationId": "workbench_backend_api_v1_desktop_workbenches_backend_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BackendRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackendResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DesktopErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DesktopErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DesktopErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DesktopErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DesktopErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "WorkbenchConfigResource": []
+          }
+        ],
+        "summary": "以当前成员身份访问发布工作台的应用后端",
         "tags": [
           "desktop-workbenches"
         ]
