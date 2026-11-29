@@ -79,7 +79,8 @@ async def test_templates_and_default_inheritance_include_future_members(env):
     assert "priority" not in initial["selected"] and "matched" not in initial
     newcomer = await env.client(role="member", tenant=admin.tenant)
     assert (await matches(admin))[str(newcomer.member.id)]["selected"]["id"] == default["id"]
-    assert template["rules"] == [hours(), week()]
+    assert all(rule["name"] == "" for rule in template["rules"])
+    assert [rule["hours"] for rule in template["rules"]] == [5, 168]
     assert await policy_counts(admin) == {default["id"]: 3, template["id"]: 0}
 
 
@@ -209,6 +210,90 @@ async def test_archive_requires_reassignment_and_retains_default(env):
     ).status_code == 409
 
 
+async def test_scope_resolution_uses_current_departments_and_preserves_legacy_updates(env):
+    from test_departments import assign as join_departments
+    from test_departments import department
+    from test_repository_isolation import organizations
+
+    admin, foreign = await organizations(env)
+    user = await env.client(role="member", tenant=admin.tenant)
+    direct = await env.client(role="member", tenant=admin.tenant)
+    async with env.sessions() as db:
+        (await db.get(WebSession, user.session.id)).tenant_id = admin.tenant.id
+        await db.commit()
+    parent = await department(admin, "研发")
+    child = await department(admin, "应用", parent["id"])
+    outside = await department(foreign, "外部")
+    await join_departments(admin, user, [child["id"]])
+    default = await create(admin)
+    grant = {"department_id": parent["id"], "include_descendants": True}
+    scope = {
+        "audience": "selected",
+        "member_ids": [str(direct.member.id)],
+        "department_grants": [grant],
+    }
+    template = await create(
+        admin,
+        name="研发额度",
+        is_default=False,
+        rules=[hours() | {"name": "冲刺额度"}],
+        scope=scope,
+    )
+    users = await matches(admin)
+    assert users[str(user.member.id)]["source"] == users[str(direct.member.id)]["source"] == "scope"
+    assert users[str(admin.member.id)]["source"] == "default"
+    assert await policy_counts(admin) == {default["id"]: 1, template["id"]: 2}
+    balance = (await user.api.get("/api/v1/account/llm/quota")).json()
+    assert balance["policy"]["id"] == template["id"]
+    assert balance["windows"][0]["rule"] == hours() | {"name": "冲刺额度"}
+    assert "scope" not in balance["policy"]
+    assert (await assign(admin, admin, template)).status_code == 422
+    for foreign_scope in (
+        scope | {"member_ids": [str(foreign.member.id)]},
+        scope | {"department_grants": [{"department_id": outside["id"]}]},
+    ):
+        assert (await edit(admin, template, scope=foreign_scope)).status_code == 422
+    # Older editors omit both the scope and the optional window name.
+    old_edit = await edit(admin, template, rules=[hours("110")])
+    assert old_edit.status_code == 200
+    template = old_edit.json()
+    assert template["rules"][0]["name"] == "冲刺额度" and template["scope"] == scope
+    second = await create(
+        admin, name="专项", is_default=False, mode="unlimited", rules=[], scope=scope
+    )
+    overlap = (await matches(admin))[str(user.member.id)]
+    assert overlap["source"] == "scope"
+    assert {p["id"] for p in overlap["matched_policies"]} == {template["id"], second["id"]}
+    assert await policy_counts(admin) == {default["id"]: 1, template["id"]: 2, second["id"]: 2}
+    balance = (await user.api.get("/api/v1/account/llm/quota")).json()
+    assert balance["status"] == "unlimited" and balance["policy"]["id"] == second["id"]
+    assert (await assign(admin, user, template)).status_code == 200
+    balance = (await user.api.get("/api/v1/account/llm/quota")).json()
+    assert balance["status"] == "active" and balance["policy"]["id"] == template["id"]
+    await join_departments(admin, user, [])
+    departed = (await matches(admin))[str(user.member.id)]
+    assert (
+        departed["assigned"]["id"] == template["id"] and departed["selected"]["id"] == default["id"]
+    )
+    assert (await user.api.get("/api/v1/account/llm/quota")).json()["policy"]["id"] == default["id"]
+
+
+async def test_restricted_default_and_future_members(env):
+    admin = await env.client()
+    admin_policy = await create(admin, scope={"audience": "administrators"})
+    member = await env.client(role="member", tenant=admin.tenant)
+    assert (await matches(admin))[str(member.member.id)]["selected"] is None
+    assert (await admin.api.get("/api/v1/account/llm/quota")).json()["policy"][
+        "id"
+    ] == admin_policy["id"]
+    assert (await member.api.get("/api/v1/account/llm/quota")).json()["status"] == "unconfigured"
+    everyone = await create(
+        admin, name="全员", is_default=False, scope={"audience": "organization"}
+    )
+    newcomer = await env.client(role="member", tenant=admin.tenant)
+    assert (await matches(admin))[str(newcomer.member.id)]["selected"]["id"] == everyone["id"]
+
+
 async def test_concurrent_assignments_and_default_creation_do_not_silently_overwrite(env):
     admin = await env.client()
     results = await asyncio.gather(
@@ -283,5 +368,15 @@ async def test_unlimited_calls_still_record_costs_and_unknown_meter_is_reviewed(
             limited = (await api.get("/api/v1/desktop/llm/quota", headers=bearer(root))).json()
             assert limited["status"] == "active" and limited["policy"]["id"] == default["id"]
             assert limited["windows"][0]["remaining"] == "0"
+            assert (
+                limited["windows"][0]["rule"]["name"]
+                == f"{limited['windows'][0]['rule']['hours']} 小时"
+            )
+            named = await edit(admin, default, rules=[default["rules"][0] | {"name": "短时额度"}])
+            assert named.status_code == 200, named.text
+            again = (await api.get("/api/v1/desktop/llm/quota", headers=bearer(root))).json()
+            assert again["windows"][0]["rule"]["name"] == "短时额度"
+            for field in ("remaining", "used", "reserved", "resets_at"):
+                assert again["windows"][0][field] == limited["windows"][0][field]
             response = await api.post(GATEWAY, headers=bearer(token), json=payload(model))
             assert response.status_code == 429 and len(state["calls"]) == 1

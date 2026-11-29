@@ -8,7 +8,7 @@ import pytest
 from llm_billing_helpers import billing
 from test_identity_access import env as identity_env
 from test_llm_execution import PRICE, configured
-from test_quota_policies import edit, hours, week
+from test_quota_policies import create, edit, hours, week
 
 from app.modules.llm import settlement
 from app.modules.llm.catalog_schemas import CatalogInput
@@ -121,6 +121,19 @@ async def test_return_to_expired_duration_includes_intervening_consumption(env, 
     assert windows[0]["used"] == "20" and windows[0]["reserved"] == "10"
     assert windows[0]["remaining"] == "70"
     assert datetime.fromisoformat(windows[0]["started_at"]) == START
+
+
+async def test_shorter_policy_can_overtake_weekly_balance_after_its_window_resets(env, monkeypatch):
+    admin, _, model, channels = await setup(env)
+    scope = {"audience": "organization"}
+    await create(admin, name="短时", is_default=False, scope=scope, rules=[hours("100")])
+    await create(admin, name="每周", is_default=False, scope=scope, rules=[week("120")])
+    await entry(env, admin, model, channels, START, status="settled", amount="1")
+    weekly = await quota(env, admin, monkeypatch, START, activate=True)
+    assert weekly[0]["rule"]["hours"] == 168 and weekly[0]["remaining"] == "20"
+    hourly = await quota(env, admin, monkeypatch, START + timedelta(hours=5))
+    assert hourly[0]["rule"]["hours"] == 5 and hourly[0]["remaining"] == "100"
+    assert hourly[0]["started_at"] is None
 
 
 async def test_late_settlement_changes_original_week_only_and_uses_historical_ratio(

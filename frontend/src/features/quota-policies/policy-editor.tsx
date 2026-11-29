@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { api } from '@/lib/api'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { FieldGroup } from '@/components/ui/field'
 import {
@@ -30,6 +29,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet'
+import { MemberPicker } from '@/components/member-picker'
 import { RequestError } from '@/components/request-state'
 import { useOrganization } from '@/features/auth/session'
 import {
@@ -61,6 +61,7 @@ export function PolicyEditor({
   })
   const [error, setError] = useState<unknown>(null)
   const mode = useWatch({ control: form.control, name: 'mode' })
+  const scope = useWatch({ control: form.control, name: 'scope' })
   const pending = form.formState.isSubmitting
   async function submit(data: PolicyValues) {
     setError(null)
@@ -123,7 +124,7 @@ export function PolicyEditor({
                   name='name'
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>名称</FormLabel>
+                      <FormLabel>策略名称</FormLabel>
                       <FormControl>
                         <Input
                           {...field}
@@ -170,16 +171,77 @@ export function PolicyEditor({
                 </p>
               )}
               <Separator />
-              {isDefault ? (
-                <div className='flex flex-wrap items-center gap-2'>
-                  <Badge variant='secondary'>组织默认</Badge>
-                  <span className='text-sm text-muted-foreground'>
-                    未指定策略的成员自动继承，包含以后加入的成员。
-                  </span>
-                </div>
-              ) : (
+              <FormField
+                control={form.control}
+                name={'scope.audience'}
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>适用范围</FormLabel>
+                    <Select
+                      value={field.value}
+                      onValueChange={field.onChange}
+                      disabled={pending}
+                    >
+                      <FormControl>
+                        <SelectTrigger className='w-full'>
+                          <SelectValue />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectGroup>
+                          <SelectItem value='organization'>组织全员</SelectItem>
+                          <SelectItem value='administrators'>
+                            仅管理员
+                          </SelectItem>
+                          {!isDefault && (
+                            <SelectItem value='manual'>手动分配</SelectItem>
+                          )}
+                          <SelectItem value='selected'>
+                            指定部门或成员
+                          </SelectItem>
+                        </SelectGroup>
+                      </SelectContent>
+                    </Select>
+                  </FormItem>
+                )}
+              />
+              {scope?.audience === 'selected' && (
+                <FormField
+                  control={form.control}
+                  name={'scope.member_ids'}
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormControl>
+                        <MemberPicker
+                          value={field.value}
+                          onChange={field.onChange}
+                          disabled={pending}
+                          includeAdministrators
+                          continuousScroll
+                          selectionLabel='选择额度适用对象'
+                          departmentScope={{
+                            value: scope.department_grants,
+                            onChange: (value) =>
+                              form.setValue(
+                                'scope.department_grants',
+                                value.map((g) => ({
+                                  ...g,
+                                  include_descendants: !!g.include_descendants,
+                                })),
+                                { shouldDirty: true, shouldValidate: true }
+                              ),
+                          }}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              )}
+
+              {isDefault && (
                 <p className='text-sm text-muted-foreground'>
-                  保存后，在“成员分配”中将此策略分配给成员。
+                  未命中其他策略的成员，在此范围内继承默认策略。
                 </p>
               )}
             </fieldset>

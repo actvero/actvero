@@ -12224,6 +12224,11 @@ export interface components {
              * @constant
              */
             kind: "fixed_hours";
+            /**
+             * Name
+             * @default
+             */
+            name: string;
             /** Points */
             points: string;
         };
@@ -14564,6 +14569,8 @@ export interface components {
             avatar_url?: string | null;
             /** Email */
             email: string | null;
+            /** Matched Policies */
+            matched_policies: components["schemas"]["PolicyMatch"][];
             /**
              * Member Id
              * Format: uuid
@@ -14576,6 +14583,11 @@ export interface components {
             /** Rules */
             rules: components["schemas"]["FixedHours"][];
             selected: components["schemas"]["PolicyMatch"] | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "assigned" | "scope" | "default" | "none";
             /**
              * Status
              * @enum {string}
@@ -16521,6 +16533,7 @@ export interface components {
             name: string;
             /** Rules */
             rules?: components["schemas"]["FixedHours"][];
+            scope?: components["schemas"]["QuotaPolicyScope"] | null;
         };
         /** QuotaPolicyListItem */
         QuotaPolicyListItem: {
@@ -16549,6 +16562,7 @@ export interface components {
             name: string;
             /** Rules */
             rules: components["schemas"]["FixedHours"][];
+            scope: components["schemas"]["QuotaPolicyScope"];
             /**
              * Updated At
              * Format: date-time
@@ -16574,6 +16588,18 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** QuotaPolicyScope */
+        QuotaPolicyScope: {
+            /**
+             * Audience
+             * @enum {string}
+             */
+            audience: "organization" | "administrators" | "selected" | "manual";
+            /** Department Grants */
+            department_grants?: components["schemas"]["DepartmentGrant"][];
+            /** Member Ids */
+            member_ids?: string[];
+        };
         /** QuotaPolicyUpdate */
         QuotaPolicyUpdate: {
             /**
@@ -16591,6 +16617,7 @@ export interface components {
             name: string;
             /** Rules */
             rules?: components["schemas"]["FixedHours"][];
+            scope?: components["schemas"]["QuotaPolicyScope"] | null;
             /** Version */
             version: number;
         };
@@ -16619,6 +16646,7 @@ export interface components {
             name: string;
             /** Rules */
             rules: components["schemas"]["FixedHours"][];
+            scope: components["schemas"]["QuotaPolicyScope"];
             /**
              * Updated At
              * Format: date-time
@@ -16640,6 +16668,20 @@ export interface components {
             status: "active" | "unlimited" | "unconfigured";
             /** Windows */
             windows: components["schemas"]["WindowView"][];
+        };
+        /** QuotaWindowRule */
+        QuotaWindowRule: {
+            /** Hours */
+            hours: number;
+            /**
+             * Kind
+             * @constant
+             */
+            kind: "fixed_hours";
+            /** Name */
+            name: string;
+            /** Points */
+            points: string;
         };
         /** QuoteItem */
         QuoteItem: {
@@ -19133,6 +19175,8 @@ export interface components {
             hours: number | null;
             /** Kind */
             kind: string | null;
+            /** Name */
+            name?: string | null;
             /** Points */
             points: string | null;
             /** Remaining */
@@ -19158,10 +19202,7 @@ export interface components {
             reserved: string;
             /** Resets At */
             resets_at: string | null;
-            /** Rule */
-            rule: {
-                [key: string]: unknown;
-            };
+            rule: components["schemas"]["QuotaWindowRule"];
             /** Started At */
             started_at: string | null;
             /** Used */

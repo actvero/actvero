@@ -11635,6 +11635,12 @@
             "title": "Kind",
             "type": "string"
           },
+          "name": {
+            "default": "",
+            "maxLength": 100,
+            "title": "Name",
+            "type": "string"
+          },
           "points": {
             "maxLength": 31,
             "pattern": "^(0|[1-9][0-9]{0,17})(\\.[0-9]{1,12})?$",
@@ -17528,6 +17534,13 @@
             ],
             "title": "Email"
           },
+          "matched_policies": {
+            "items": {
+              "$ref": "#/components/schemas/PolicyMatch"
+            },
+            "title": "Matched Policies",
+            "type": "array"
+          },
           "member_id": {
             "format": "uuid",
             "title": "Member Id",
@@ -17558,6 +17571,16 @@
               }
             ]
           },
+          "source": {
+            "enum": [
+              "assigned",
+              "scope",
+              "default",
+              "none"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
           "status": {
             "enum": [
               "active",
@@ -17574,8 +17597,10 @@
           "role",
           "status",
           "assigned",
+          "source",
           "assignment_version",
           "selected",
+          "matched_policies",
           "rules"
         ],
         "title": "MemberQuotaMatch",
@@ -22742,6 +22767,16 @@
             "maxItems": 10,
             "title": "Rules",
             "type": "array"
+          },
+          "scope": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QuotaPolicyScope"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -22797,6 +22832,9 @@
             "title": "Rules",
             "type": "array"
           },
+          "scope": {
+            "$ref": "#/components/schemas/QuotaPolicyScope"
+          },
           "updated_at": {
             "format": "date-time",
             "title": "Updated At",
@@ -22811,6 +22849,7 @@
           "name",
           "is_default",
           "mode",
+          "scope",
           "rules",
           "id",
           "archived",
@@ -22865,6 +22904,43 @@
         "title": "QuotaPolicyPage",
         "type": "object"
       },
+      "QuotaPolicyScope": {
+        "additionalProperties": false,
+        "properties": {
+          "audience": {
+            "enum": [
+              "organization",
+              "administrators",
+              "selected",
+              "manual"
+            ],
+            "title": "Audience",
+            "type": "string"
+          },
+          "department_grants": {
+            "items": {
+              "$ref": "#/components/schemas/DepartmentGrant"
+            },
+            "maxItems": 100,
+            "title": "Department Grants",
+            "type": "array"
+          },
+          "member_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 1000,
+            "title": "Member Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "audience"
+        ],
+        "title": "QuotaPolicyScope",
+        "type": "object"
+      },
       "QuotaPolicyUpdate": {
         "additionalProperties": false,
         "properties": {
@@ -22895,6 +22971,16 @@
             "maxItems": 10,
             "title": "Rules",
             "type": "array"
+          },
+          "scope": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QuotaPolicyScope"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "version": {
             "minimum": 1.0,
@@ -22951,6 +23037,9 @@
             "title": "Rules",
             "type": "array"
           },
+          "scope": {
+            "$ref": "#/components/schemas/QuotaPolicyScope"
+          },
           "updated_at": {
             "format": "date-time",
             "title": "Updated At",
@@ -22965,6 +23054,7 @@
           "name",
           "is_default",
           "mode",
+          "scope",
           "rules",
           "id",
           "archived",
@@ -23012,6 +23102,40 @@
           "windows"
         ],
         "title": "QuotaView",
+        "type": "object"
+      },
+      "QuotaWindowRule": {
+        "additionalProperties": false,
+        "properties": {
+          "hours": {
+            "maximum": 720.0,
+            "minimum": 1.0,
+            "title": "Hours",
+            "type": "integer"
+          },
+          "kind": {
+            "const": "fixed_hours",
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "points": {
+            "maxLength": 31,
+            "pattern": "^(0|[1-9][0-9]{0,17})(\\.[0-9]{1,12})?$",
+            "title": "Points",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "hours",
+          "points",
+          "name"
+        ],
+        "title": "QuotaWindowRule",
         "type": "object"
       },
       "QuoteItem": {
@@ -29592,6 +29716,17 @@
             ],
             "title": "Kind"
           },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
           "points": {
             "anyOf": [
               {
@@ -29721,9 +29856,7 @@
             "title": "Resets At"
           },
           "rule": {
-            "additionalProperties": true,
-            "title": "Rule",
-            "type": "object"
+            "$ref": "#/components/schemas/QuotaWindowRule"
           },
           "started_at": {
             "anyOf": [

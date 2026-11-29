@@ -1,12 +1,14 @@
+from collections import Counter
 from typing import Literal
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, HTTPException, Query, Request
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import func, or_, select
 
 from app.modules.account.service import own_access
 from app.modules.auth.router import Mutation
 from app.modules.auth.service import DB, now
+from app.modules.departments.access import DepartmentAccess, load_access, resolve_grants
 from app.modules.members.models import Membership
 from app.modules.members.service import Access, member_avatar_url, record
 from app.modules.quota.models import QuotaAssignment, QuotaPolicy
@@ -22,7 +24,7 @@ from app.modules.quota.schemas import (
     QuotaPolicyUpdate,
     QuotaPolicyView,
 )
-from app.modules.quota.service import configured_policy
+from app.modules.quota.service import Match, covers, current_policies, policy_scope, resolve_members
 from app.modules.users.models import User
 
 router = APIRouter(prefix="/api/v1/quota", tags=["quota-policies"])
@@ -36,7 +38,10 @@ async def administrator(request: Request, db: DB, *, write: bool = False) -> Acc
 
 
 def view(row: QuotaPolicy) -> QuotaPolicyView:
-    return QuotaPolicyView(**{k: getattr(row, k) for k in QuotaPolicyView.model_fields})
+    return QuotaPolicyView(
+        **{k: getattr(row, k) for k in QuotaPolicyView.model_fields if k != "scope"},
+        scope=policy_scope(row),
+    )
 
 
 async def get_policy(db: DB, tenant_id: UUID, policy_id: UUID, version: int) -> QuotaPolicy:
@@ -67,7 +72,34 @@ async def configure(db: DB, actor: Access, row: QuotaPolicy, body: QuotaPolicyIn
     if body.is_default and any(p.is_default for p in policies):
         raise HTTPException(409, "组织已存在默认策略")
     row.name, row.is_default, row.mode = body.name, body.is_default, body.mode
-    row.rules = [r.model_dump(mode="json") for r in body.rules]
+    scope = body.scope or policy_scope(row)
+    if scope.audience == "selected" and scope.model_dump(mode="json") != row.scope:
+        await resolve_grants(
+            db, actor.tenant.id, scope.audience, scope.member_ids, scope.department_grants
+        )
+        if scope.member_ids:
+            found = set(
+                await db.scalars(
+                    select(Membership.id).where(
+                        Membership.tenant_id == actor.tenant.id,
+                        Membership.id.in_(scope.member_ids),
+                        Membership.status == "active",
+                    )
+                )
+            )
+            if found != set(scope.member_ids):
+                raise HTTPException(422, "请选择当前组织的有效成员")
+    row.scope = scope.model_dump(mode="json")
+    previous = {r["hours"]: r for r in row.rules or []}
+    row.rules = [
+        {
+            **r.model_dump(mode="json"),
+            "name": r.name
+            if "name" in r.model_fields_set
+            else previous.get(r.hours, {}).get("name", ""),
+        }
+        for r in body.rules
+    ]
     row.updated_at = now()
 
 
@@ -99,22 +131,17 @@ async def listing(
             .limit(20)
         )
     ).all()
-    active_counts: dict[UUID | None, int] = {}
+    active_counts: Counter[UUID] = Counter()
     if rows and state == "current":
-        counts = await db.execute(
-            select(QuotaAssignment.policy_id, func.count(Membership.id))
-            .select_from(Membership)
-            .outerjoin(
-                QuotaAssignment,
-                and_(
-                    QuotaAssignment.member_id == Membership.id,
-                    QuotaAssignment.tenant_id == Membership.tenant_id,
-                ),
-            )
+        policies = await current_policies(db, actor.tenant.id)
+        members = await db.stream_scalars(
+            select(Membership)
             .where(Membership.tenant_id == actor.tenant.id, Membership.status == "active")
-            .group_by(QuotaAssignment.policy_id)
+            .execution_options(yield_per=500)
         )
-        active_counts = {policy_id: count for policy_id, count in counts}
+        async for batch in members.partitions(500):
+            resolved = await resolve_members(db, actor.tenant.id, batch, policies)
+            active_counts.update(p.id for match in resolved.values() for p in match.policies)
     default = await db.scalar(
         select(QuotaPolicy).where(
             QuotaPolicy.tenant_id == actor.tenant.id, QuotaPolicy.is_default.is_(True)
@@ -124,8 +151,7 @@ async def listing(
         items=[
             QuotaPolicyListItem(
                 **view(row).model_dump(),
-                active_member_count=active_counts.get(row.id, 0)
-                + (active_counts.get(None, 0) if row.is_default else 0),
+                active_member_count=active_counts[row.id],
             )
             for row in rows
         ],
@@ -246,27 +272,23 @@ async def matches(
             query.order_by(Membership.joined_at, Membership.id).offset((page - 1) * 20).limit(20)
         )
     ).all()
-    result = []
-    for member, user in rows:
-        result.append(await member_match(db, actor.tenant.id, member, user))
-    return QuotaMatchPage(items=result, total=total)
-
-
-async def member_match(db: DB, tenant_id: UUID, member: Membership, user: User) -> MemberQuotaMatch:
-    selected = await configured_policy(db, tenant_id, member.id)
-    assignment = await db.get(QuotaAssignment, member.id, populate_existing=True)
-    choice = (
-        PolicyMatch.model_validate(
-            {
-                "id": selected.id,
-                "name": selected.name,
-                "mode": selected.mode,
-                "is_default": selected.is_default,
-            }
-        )
-        if selected
-        else None
+    resolved = await resolve_members(
+        db,
+        actor.tenant.id,
+        [member for member, _ in rows],
+        await current_policies(db, actor.tenant.id),
     )
+    return QuotaMatchPage(
+        items=[member_match(member, user, resolved[member.id]) for member, user in rows],
+        total=total,
+    )
+
+
+def member_match(member: Membership, user: User, match: Match) -> MemberQuotaMatch:
+    def choice(policy: QuotaPolicy | None) -> PolicyMatch | None:
+        return PolicyMatch.model_validate(policy, from_attributes=True) if policy else None
+
+    selected = match.policies[0] if len(match.policies) == 1 else None
     return MemberQuotaMatch.model_validate(
         {
             "member_id": member.id,
@@ -275,9 +297,11 @@ async def member_match(db: DB, tenant_id: UUID, member: Membership, user: User) 
             "role": member.role,
             "status": member.status,
             "avatar_url": member_avatar_url(member, user),
-            "assigned": choice if assignment and assignment.policy_id else None,
-            "assignment_version": assignment.version if assignment else 0,
-            "selected": choice,
+            "assigned": choice(match.assigned),
+            "source": match.source,
+            "assignment_version": match.assignment.version if match.assignment else 0,
+            "selected": choice(selected),
+            "matched_policies": [choice(p) for p in match.policies],
             "rules": selected.rules if selected else [],
         }
     )
@@ -320,6 +344,17 @@ async def assign(
             raise HTTPException(422, "只能向正常成员分配策略")
         if policy.is_default:
             policy_id = None
+        else:
+            scope = policy_scope(policy)
+            access = (
+                await load_access(db, actor.tenant.id, [member.id])
+                if scope.department_grants
+                else {}
+            )
+            if scope.audience != "manual" and not covers(
+                scope, member, access.get(member.id, DepartmentAccess())
+            ):
+                raise HTTPException(422, "此成员不在所选策略的适用范围内")
     previous = str(row.policy_id) if row and row.policy_id else "default"
     if row is None:
         row = QuotaAssignment(member_id=member_id, tenant_id=actor.tenant.id, version=1)
@@ -336,6 +371,9 @@ async def assign(
         user.name,
         {"before_policy": previous, "after_policy": str(policy_id) if policy_id else "default"},
     )
-    result = await member_match(db, actor.tenant.id, member, user)
+    resolved = await resolve_members(
+        db, actor.tenant.id, [member], await current_policies(db, actor.tenant.id)
+    )
+    result = member_match(member, user, resolved[member.id])
     await db.commit()
     return result

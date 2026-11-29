@@ -31,7 +31,7 @@ import { useOrganization } from '@/features/auth/session'
 import { PointConversionDialog } from '@/features/model-catalog/point-conversion'
 import { MemberMatches } from './member-matches'
 import { PolicyEditor } from './policy-editor'
-import { ruleLabel, type Policy } from './policy-form'
+import { ruleLabel, scopeLabel, type Policy } from './policy-form'
 import { Settlements } from './settlements'
 
 export function QuotaPoliciesPage() {
@@ -135,8 +135,13 @@ export function QuotaPoliciesPage() {
       ),
     },
     {
+      id: 'scope',
+      header: '适用范围',
+      cell: ({ row }) => scopeLabel(row.original),
+    },
+    {
       id: 'members',
-      header: '生效人数',
+      header: '匹配人数',
       meta: { className: 'w-28 whitespace-nowrap tabular-nums' },
       cell: ({ row }) =>
         `${row.original.active_member_count.toLocaleString('zh-CN')} 人`,

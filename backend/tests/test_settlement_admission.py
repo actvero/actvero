@@ -16,6 +16,7 @@ from test_identity_access import env as identity_env
 from test_llm_execution import GATEWAY, configured, credentials, payload, upstream
 from test_llm_routing import update
 from test_mcp import listening
+from test_quota_policies import create, edit, hours, week
 
 from app.modules.auth.service import now
 from app.modules.desktop.oidc import NativeIdentity
@@ -101,7 +102,12 @@ async def test_same_key_is_one_call_and_changed_body_is_a_safe_conflict(env, mon
 
 async def test_one_member_key_and_desktop_share_the_same_reserved_quota(env, monkeypatch):
     admin, member = await env.client(), await env.client(role="member")
-    await billing(admin, points="0.3")
+    await billing(admin)
+    scope = {"audience": "organization"}
+    await create(admin, name="短时体验", is_default=False, rules=[hours("0.2")], scope=scope)
+    larger = await create(
+        admin, name="短时标准", is_default=False, rules=[hours("0.3")], scope=scope
+    )
     app, state = upstream()
     async with listening(app) as base:
         model, _ = await configured(env, admin, base)
@@ -132,11 +138,54 @@ async def test_one_member_key_and_desktop_share_the_same_reserved_quota(env, mon
             assert settlements[0].status == "reserved"
             quota = await api.get("/api/v1/desktop/llm/quota", headers=bearer(root))
             assert quota.status_code == 200
+            assert quota.json()["policy"]["id"] == larger["id"]
+            assert quota.json()["windows"][0]["remaining"] == "0.02"
             assert quota.json()["windows"][0]["reserved"] == "0.28"
             state["release"].set()
             assert (await first).status_code == 200
             final = (await stored(env))[1][0]
             assert final.status == "settled", final.evidence
+
+
+async def test_crossing_limits_require_one_whole_policy_and_count_each_call_once(env, monkeypatch):
+    admin = await env.client()
+    await billing(admin)
+    scope = {"audience": "organization"}
+    first = await create(
+        admin,
+        name="甲",
+        is_default=False,
+        scope=scope,
+        rules=[hours("0.1"), week("10"), hours("1", 1)],
+    )
+    second = await create(
+        admin, name="乙", is_default=False, scope=scope, rules=[hours("10"), week("0.2")]
+    )
+    app, state = upstream()
+    async with listening(app) as base:
+        model, _ = await configured(env, admin, base)
+        async with native_client(env) as api:
+            root, token = await credentials(env, monkeypatch, api, admin, model)
+            denied = await api.post(GATEWAY, headers=bearer(token), json=payload(model))
+            assert denied.status_code == 429 and state["calls"] == []
+            assert await stored(env) == ([], [])
+            assert (await edit(admin, second, rules=[hours("10"), week("0.28")])).is_success
+            accepted = await api.post(GATEWAY, headers=bearer(token), json=payload(model))
+            assert accepted.status_code == 200, accepted.text
+            calls, settlements = await stored(env)
+            assert len(calls) == len(settlements) == len(state["calls"]) == 1
+            assert settlements[0].policy_snapshot["policy"]["id"] == second["id"]
+            assert settlements[0].status == "settled"
+            balance = (await api.get("/api/v1/desktop/llm/quota", headers=bearer(root))).json()
+            assert balance["policy"]["id"] == second["id"]
+            weekly = balance["windows"][1]
+            assert weekly["used"] == "0.0244" and weekly["remaining"] == "0.2556"
+            # When the other policy becomes more generous, it sees the same existing call.
+            assert (await edit(admin, first, rules=[hours("1", 1), week("10")])).is_success
+            balance = (await api.get("/api/v1/desktop/llm/quota", headers=bearer(root))).json()
+            assert balance["policy"]["id"] == first["id"]
+            assert all(w["used"] == "0.0244" for w in balance["windows"])
+            assert all(w["started_at"] == weekly["started_at"] for w in balance["windows"])
 
 
 async def test_unknown_first_attempt_then_success_retains_review_and_attempts(env, monkeypatch):
