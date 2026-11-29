@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.modules.members.schemas import MemberView
 
@@ -40,23 +40,26 @@ class DepartmentView(DepartmentInput):
 
 class MemberDepartments(BaseModel):
     department_ids: list[UUID] = Field(default_factory=list, max_length=100)
-    primary_department_id: UUID | None = None
     version: int = Field(ge=1)
 
-    @model_validator(mode="after")
-    def primary_in_selection(self) -> "MemberDepartments":
-        if len(set(self.department_ids)) != len(self.department_ids):
+    @field_validator("department_ids")
+    @classmethod
+    def unique_departments(cls, ids: list[UUID]) -> list[UUID]:
+        if len(set(ids)) != len(ids):
             raise ValueError("不能重复选择部门")
-        if self.department_ids and self.primary_department_id not in self.department_ids:
-            raise ValueError("请从所属部门中选择一个主部门")
-        if not self.department_ids and self.primary_department_id is not None:
-            raise ValueError("主部门必须属于所选部门")
-        return self
+        return ids
 
 
 class DepartmentMemberView(BaseModel):
     member: MemberView
-    is_primary: bool
+
+
+class DepartmentMemberAddition(BaseModel):
+    member_ids: set[UUID] = Field(min_length=1, max_length=1000)
+
+
+class DepartmentMembersAdded(BaseModel):
+    added: int
 
 
 class DepartmentMemberPage(BaseModel):

@@ -6,6 +6,8 @@
 
 列表复用 `ListToolbar`、`ListSearch`、`ListPagination`；资源详情通过 `PageShell` 的 `titleBefore` 放置 `PageBack`。需要底部分页的表格使用 `PageShell fixedContent` 和 `ServerTable fixed`。主题数值只在 `theme.css` 维护，New API 与宿主的按钮、标签外观通过共享样式函数对齐，底层交互 API 保持各自协议。
 
+部门添加成员弹窗使用 `<MemberPicker continuousScroll>`。列表接近底部时追加成员，搜索与切换「已选成员」保留勾选。批量操作只作用于当前列表已加载的成员。[接入示例](../frontend/src/features/departments/roster-dialogs.tsx)
+
 ## 开发示例与验证
 
 本地运行 `pnpm --dir frontend dev`，访问 `/design.html` 查看合成数据组件示例。示例不读取会话或业务接口，默认生产构建只包含应用入口。修改共享组件时一起检查示例与实际样板页，不将示例正常当作完整业务验收。

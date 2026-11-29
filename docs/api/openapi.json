@@ -7026,6 +7026,26 @@
         "title": "DepartmentInput",
         "type": "object"
       },
+      "DepartmentMemberAddition": {
+        "properties": {
+          "member_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 1000,
+            "minItems": 1,
+            "title": "Member Ids",
+            "type": "array",
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "member_ids"
+        ],
+        "title": "DepartmentMemberAddition",
+        "type": "object"
+      },
       "DepartmentMemberPage": {
         "properties": {
           "items": {
@@ -7059,19 +7079,27 @@
       },
       "DepartmentMemberView": {
         "properties": {
-          "is_primary": {
-            "title": "Is Primary",
-            "type": "boolean"
-          },
           "member": {
             "$ref": "#/components/schemas/MemberView"
           }
         },
         "required": [
-          "member",
-          "is_primary"
+          "member"
         ],
         "title": "DepartmentMemberView",
+        "type": "object"
+      },
+      "DepartmentMembersAdded": {
+        "properties": {
+          "added": {
+            "title": "Added",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "added"
+        ],
+        "title": "DepartmentMembersAdded",
         "type": "object"
       },
       "DepartmentScopeMember": {
@@ -17049,18 +17077,6 @@
             "maxItems": 100,
             "title": "Department Ids",
             "type": "array"
-          },
-          "primary_department_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Primary Department Id"
           },
           "version": {
             "minimum": 1.0,
@@ -39863,6 +39879,67 @@
           }
         },
         "summary": "Direct Members",
+        "tags": [
+          "departments"
+        ]
+      },
+      "post": {
+        "operationId": "add_direct_members_api_v1_enterprises__tenant_id__departments__department_id__members_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tenant_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Tenant Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "department_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Department Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DepartmentMemberAddition"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DepartmentMembersAdded"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Direct Members",
         "tags": [
           "departments"
         ]

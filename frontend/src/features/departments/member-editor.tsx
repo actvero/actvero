@@ -40,12 +40,10 @@ function AssignmentForm({
   const { organization, csrf } = useOrganization()
   const client = useQueryClient()
   const [ids, setIds] = useState(current.department_ids ?? [])
-  const [primary, setPrimary] = useState(current.primary_department_id ?? '')
   const rows = new Map(
     departmentTree(departments).map((row) => [row.department.id, row])
   )
   const dirty =
-    primary !== (current.primary_department_id ?? '') ||
     ids.length !== (current.department_ids?.length ?? 0) ||
     ids.some((id) => !current.department_ids?.includes(id))
   const valid = ids.every((id) => {
@@ -59,7 +57,6 @@ function AssignmentForm({
         'PUT',
         {
           department_ids: ids,
-          primary_department_id: primary || null,
           version: current.version,
         },
         csrf
@@ -74,15 +71,6 @@ function AssignmentForm({
     },
     onSettled: () => pending(false),
   })
-
-  function change(next: string[]) {
-    setIds(next)
-    if (!next.includes(primary)) {
-      setPrimary(
-        next.find((id) => rows.get(id)?.department.archived === false) ?? ''
-      )
-    }
-  }
 
   return (
     <form
@@ -100,7 +88,11 @@ function AssignmentForm({
           <h3 className='font-semibold'>选择部门</h3>
           <DepartmentTree
             departments={departments}
-            selection={{ selectedIds: ids, change, disabled: save.isPending }}
+            selection={{
+              selectedIds: ids,
+              change: setIds,
+              disabled: save.isPending,
+            }}
           />
         </section>
         <section
@@ -113,12 +105,11 @@ function AssignmentForm({
               {ids.length}
             </Badge>
           </div>
-          <p className='text-sm text-muted-foreground'>
-            {ids.length
-              ? '从已选部门中指定一个主部门'
-              : '在部门树中勾选成员所属的部门'}
-          </p>
-          {ids.length > 0 && (
+          {ids.length === 0 ? (
+            <p className='text-sm text-muted-foreground'>
+              在部门树中勾选成员所属的部门
+            </p>
+          ) : (
             <ScrollArea
               role='region'
               aria-label='已选部门列表'
@@ -150,21 +141,6 @@ function AssignmentForm({
                           </div>
                         )}
                       </div>
-                      {id === primary ? (
-                        <Badge variant='secondary'>主部门</Badge>
-                      ) : (
-                        !unavailable && (
-                          <Button
-                            type='button'
-                            size='sm'
-                            variant='outline'
-                            disabled={save.isPending}
-                            onClick={() => setPrimary(id)}
-                          >
-                            设为主部门
-                          </Button>
-                        )
-                      )}
                       <Button
                         type='button'
                         variant='ghost'
@@ -173,7 +149,7 @@ function AssignmentForm({
                         aria-label={`移除 ${label}`}
                         disabled={save.isPending}
                         onClick={() =>
-                          change(ids.filter((selected) => selected !== id))
+                          setIds(ids.filter((selected) => selected !== id))
                         }
                       >
                         <X />
@@ -231,7 +207,7 @@ export function MemberDepartmentEditor({
         <DialogHeader className='gap-3 px-4 py-5 sm:px-6'>
           <DialogTitle className='text-xl'>设置成员部门</DialogTitle>
           <DialogDescription className='sr-only'>
-            管理成员的所属部门与主部门。
+            管理成员的所属部门。
           </DialogDescription>
           <div className='flex items-center gap-2.5 text-start'>
             <UserAvatar user={member} size='md' />

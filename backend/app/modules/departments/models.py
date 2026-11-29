@@ -7,7 +7,6 @@ from sqlalchemy import (
     Index,
     String,
     UniqueConstraint,
-    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -40,12 +39,6 @@ class DepartmentMember(Base):
             ["tenant_id", "department_id"], ["departments.tenant_id", "departments.id"]
         ),
         Index("ix_department_members_tenant_department", "tenant_id", "department_id"),
-        Index(
-            "uq_department_members_primary",
-            "member_id",
-            unique=True,
-            postgresql_where=text("is_primary"),
-        ),
     )
 
     member_id: Mapped[UUID] = mapped_column(
@@ -53,4 +46,3 @@ class DepartmentMember(Base):
     )
     department_id: Mapped[UUID] = mapped_column(primary_key=True)
     tenant_id: Mapped[UUID] = mapped_column()
-    is_primary: Mapped[bool] = mapped_column(Boolean, default=False)

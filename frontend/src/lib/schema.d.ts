@@ -1907,7 +1907,8 @@ export interface paths {
         /** Direct Members */
         get: operations["direct_members_api_v1_enterprises__tenant_id__departments__department_id__members_get"];
         put?: never;
-        post?: never;
+        /** Add Direct Members */
+        post: operations["add_direct_members_api_v1_enterprises__tenant_id__departments__department_id__members_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10226,6 +10227,11 @@ export interface components {
              */
             sort_order: number;
         };
+        /** DepartmentMemberAddition */
+        DepartmentMemberAddition: {
+            /** Member Ids */
+            member_ids: string[];
+        };
         /** DepartmentMemberPage */
         DepartmentMemberPage: {
             /** Items */
@@ -10242,9 +10248,12 @@ export interface components {
         };
         /** DepartmentMemberView */
         DepartmentMemberView: {
-            /** Is Primary */
-            is_primary: boolean;
             member: components["schemas"]["MemberView"];
+        };
+        /** DepartmentMembersAdded */
+        DepartmentMembersAdded: {
+            /** Added */
+            added: number;
         };
         /** DepartmentScopeMember */
         DepartmentScopeMember: {
@@ -14400,8 +14409,6 @@ export interface components {
         MemberDepartments: {
             /** Department Ids */
             department_ids?: string[];
-            /** Primary Department Id */
-            primary_department_id?: string | null;
             /** Version */
             version: number;
         };
@@ -26143,6 +26150,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DepartmentMemberPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_direct_members_api_v1_enterprises__tenant_id__departments__department_id__members_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+                department_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DepartmentMemberAddition"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DepartmentMembersAdded"];
                 };
             };
             /** @description Validation Error */

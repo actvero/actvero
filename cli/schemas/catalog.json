@@ -1,7 +1,7 @@
 {
   "resource_contract_version": 1,
   "minimum_migration": "115j_cli_consent",
-  "source_sha256": "0c16e3c1ac9521b720cbd717a5c149d01b639ffc4906a81f14219f760c86cc21",
+  "source_sha256": "1916356317da4f4de0b63d872045d92c69641e6936778afa93b3e166986e7f99",
   "roots": [
     "ArtifactCreate",
     "ArtifactView",

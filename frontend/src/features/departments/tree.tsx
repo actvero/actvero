@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Building2, ChevronDown, ChevronRight, Search } from 'lucide-react'
+import { ChevronDown, ChevronRight, Search } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -70,7 +70,7 @@ export function DepartmentTree({
       <ul
         className={cn(
           'flex flex-col gap-0.5',
-          depth > 0 && depth <= 6 && 'ms-3 border-s ps-2'
+          depth > 0 && depth <= 6 && 'ms-2 border-s ps-1'
         )}
       >
         {(children.get(parent) ?? []).map(({ department, path }) => {
@@ -92,8 +92,8 @@ export function DepartmentTree({
                   <Button
                     type='button'
                     variant='ghost'
-                    size='icon'
-                    className='size-8'
+                    size='icon-sm'
+                    className={selectable ? undefined : 'justify-end pe-1'}
                     aria-expanded={expanded}
                     aria-label={`${expanded ? '收起' : '展开'} ${department.name}`}
                     disabled={Boolean(term)}
@@ -146,12 +146,11 @@ export function DepartmentTree({
                       type='button'
                       variant='ghost'
                       size='sm'
-                      className='min-w-0 flex-1 justify-start'
+                      className='min-w-0 flex-1 justify-start ps-0'
                       title={path}
                       aria-current={current ? 'true' : undefined}
                       onClick={() => selection.select(id)}
                     >
-                      <Building2 data-icon='inline-start' />
                       <span className='min-w-0 truncate'>
                         {department.name}
                       </span>
