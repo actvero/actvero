@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import Database
 from app.modules.auth.failures import IdentityUnavailable
+from app.modules.auth.local import LocalIdentity
 from app.modules.auth.models import RateLimit, WebSession
 from app.modules.auth.oidc import IdentityProvider
 from app.modules.auth.session_policy import deadline, renew
@@ -44,8 +45,8 @@ async def database(request: Request) -> AsyncIterator[AsyncSession]:
 DB = Annotated[AsyncSession, Depends(database)]
 
 
-def provider(request: Request) -> IdentityProvider:
-    return cast(IdentityProvider, request.app.state.identity_provider)
+def provider(request: Request) -> LocalIdentity | IdentityProvider:
+    return cast(LocalIdentity | IdentityProvider, request.app.state.identity_provider)
 
 
 def set_cookie(
@@ -136,7 +137,10 @@ async def authenticate(
     upstream = provider(request)
     try:
         tokens = upstream.unseal(session.tokens)
-        if tokens.get("expires_at", 0) < time.time() + 30:
+        if (
+            not isinstance(upstream, LocalIdentity)
+            and tokens.get("expires_at", 0) < time.time() + 30
+        ):
             tokens = await upstream.refresh(tokens)
             session.tokens = upstream.seal(tokens)
         await upstream.inspect(tokens, identity.subject)

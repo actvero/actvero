@@ -3,13 +3,13 @@
 from pydantic import SecretStr
 
 from app.core.config import Settings
-from app.modules.auth.oidc import IdentityProvider
+from app.modules.auth.provider import AccountProvider
 from app.modules.platform.branding import public_branding
 from app.modules.platform.schemas import MailSettingsView
 from app.modules.tenants.models import Installation
 
 
-def effective_mail(identity: IdentityProvider, install: Installation | None) -> Settings:
+def effective_mail(identity: AccountProvider, install: Installation | None) -> Settings:
     settings = identity.settings.model_copy()
     if install:
         settings.smtp_display_name = install.platform_name or "Actvero"
@@ -32,7 +32,7 @@ def effective_mail(identity: IdentityProvider, install: Installation | None) -> 
     return settings
 
 
-def mail_view(identity: IdentityProvider, install: Installation) -> MailSettingsView:
+def mail_view(identity: AccountProvider, install: Installation) -> MailSettingsView:
     settings = effective_mail(identity, install)
     if install.platform_mail_ciphertext:
         value = identity.unseal(install.platform_mail_ciphertext)

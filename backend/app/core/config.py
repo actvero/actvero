@@ -32,6 +32,8 @@ class Settings(BaseSettings):
 
     database_url: SecretStr | None = None
     static_dir: Path = PROJECT_ROOT / "frontend" / "dist"
+    identity_allowed_private_origins: list[str] = []
+    identity_backend: Literal["local", "keycloak"] | None = None
     oidc_issuer: str = "http://127.0.0.1:5196/realms/actvero"
     app_url: str = "http://127.0.0.1:5194"
     oidc_internal_url: str | None = None
@@ -84,7 +86,11 @@ class Settings(BaseSettings):
 
     @property
     def identity_mail_enabled(self) -> bool:
-        return bool(self.smtp_host and self.smtp_from and self.provisioner_client_secret)
+        return bool(
+            self.smtp_host
+            and self.smtp_from
+            and (self.identity_backend == "local" or self.provisioner_client_secret)
+        )
 
     @property
     def invitations_enabled(self) -> bool:
@@ -136,6 +142,12 @@ class Settings(BaseSettings):
             raise ValueError("Management client must be independent of Web and desktop")
         from urllib.parse import urlsplit
 
+        if self.identity_backend is None:
+            self.identity_backend = (
+                "keycloak" if "oidc_issuer" in self.model_fields_set else "local"
+            )
+        if self.identity_backend == "local":
+            self.oidc_issuer = self.app_url.rstrip("/") + "/api/v1/auth/local"
         for value in (self.app_url, self.oidc_issuer):
             parsed = urlsplit(value)
             if parsed.scheme != "https" and not (

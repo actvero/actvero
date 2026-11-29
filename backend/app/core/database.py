@@ -12,7 +12,9 @@ class Base(DeclarativeBase):
 class Database:
     def __init__(self, settings: Settings) -> None:
         self.engine: AsyncEngine | None = (
-            create_async_engine(settings.database_url.get_secret_value(), pool_pre_ping=True)
+            create_async_engine(
+                settings.database_url.get_secret_value(), pool_pre_ping=True, hide_parameters=True
+            )
             if settings.database_url
             else None
         )

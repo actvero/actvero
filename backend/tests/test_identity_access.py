@@ -59,6 +59,7 @@ async def env(tmp_path):
         session_cookie_name=COOKIE,
         llm_outbox_dir=tmp_path / "llm-outbox",
         platform_edition="community",
+        identity_backend="keycloak",
         database_url=None,
         session_encryption_key=Fernet.generate_key().decode(),
         smtp_host="test",

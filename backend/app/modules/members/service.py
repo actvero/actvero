@@ -51,9 +51,15 @@ async def access(
     write: bool = False,
     *,
     allow_platform_elevation: bool = True,
+    lock_installation: bool = False,
 ) -> Access:
     session, _, user = await authenticate(request, db)
-    installation = await db.get(Installation, 1)
+    installation = await db.get(
+        Installation,
+        1,
+        with_for_update={"read": True} if lock_installation else None,
+        populate_existing=lock_installation,
+    )
     settings = provider(request).settings
     if settings.platform_edition == "community" and (
         not installation or installation.tenant_id != tenant_id

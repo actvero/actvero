@@ -1,8 +1,17 @@
 from datetime import UTC, datetime
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, SecretStr, field_validator
+from pydantic import (
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    EmailStr,
+    Field,
+    SecretStr,
+    StringConstraints,
+    field_validator,
+)
 
 
 class UserView(BaseModel):
@@ -22,6 +31,10 @@ class EnterpriseAccess(BaseModel):
 
 
 class SessionView(BaseModel):
+    local_login: bool = False
+    has_login_password: bool = True
+    username: str | None = None
+    email_verified: bool = False
     authenticated: bool
     server_time: datetime = Field(default_factory=lambda: datetime.now(UTC))
     session_policy: Literal["strict", "persistent"] | None = None
@@ -68,10 +81,22 @@ class Message(BaseModel):
     message: str
 
 
+def normalize_username(value: object) -> object:
+    return value.strip().casefold() if isinstance(value, str) else value
+
+
+Username = Annotated[
+    str,
+    StringConstraints(min_length=1, max_length=100, pattern=r"^[\w.\-]+$"),
+    BeforeValidator(normalize_username),
+]
+
+
 class SetupRegistration(BaseModel):
     organization_name: str | None = Field(default=None, max_length=60)
     name: str = Field(min_length=1, max_length=100)
-    email: EmailStr
+    username: Username | None = None
+    email: EmailStr | None = None
     password: SecretStr = Field(min_length=6, max_length=128)
 
 

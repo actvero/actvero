@@ -8,6 +8,7 @@ from authlib.oidc.core import CodeIDToken
 from joserfc import jwt
 from joserfc.jwk import KeySet
 
+from app.modules.auth.local import LocalIdentity
 from app.modules.auth.oidc import IdentityProvider
 from app.modules.desktop.errors import fail
 
@@ -15,7 +16,7 @@ from app.modules.desktop.errors import fail
 class NativeIdentity:
     def __init__(
         self,
-        provider: IdentityProvider,
+        provider: LocalIdentity | IdentityProvider,
         *,
         client_id: str | None = None,
         max_age_seconds: int | None = None,
@@ -42,6 +43,15 @@ class NativeIdentity:
     async def authorization(
         self, redirect_uri: str, state: str, nonce: str, challenge: str, reauthenticate: bool
     ) -> str:
+        if isinstance(self.provider, LocalIdentity):
+            return self.provider.login_url(
+                self.client_id,
+                redirect_uri,
+                state,
+                nonce,
+                challenge,
+                reuse_seconds=0 if reauthenticate else self.max_age_seconds,
+            )
         metadata = await self.provider.metadata()
         async with self.client(redirect_uri) as client:
             url, _ = client.create_authorization_url(
@@ -59,6 +69,8 @@ class NativeIdentity:
     async def exchange(
         self, code: str, verifier: str, nonce: str, redirect_uri: str
     ) -> dict[str, Any]:
+        if isinstance(self.provider, LocalIdentity):
+            return await self.provider.redeem(code, verifier, nonce, self.client_id, redirect_uri)
         metadata = await self.provider.metadata()
         async with self.client(redirect_uri) as client:
             token = await client.fetch_token(
@@ -99,6 +111,9 @@ class NativeIdentity:
         return dict(claims)
 
     async def account_valid(self, subject: str, authenticated_at: datetime) -> None:
+        if isinstance(self.provider, LocalIdentity):
+            await self.provider.account_valid(subject, authenticated_at.timestamp())
+            return
         try:
             response = await self.provider.admin("GET", "/users/" + quote(subject, safe=""))
         except httpx.HTTPStatusError as error:

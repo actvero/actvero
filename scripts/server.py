@@ -62,8 +62,7 @@ def configure(args):
     data.mkdir(parents=True, exist_ok=True, mode=0o700)
     backups.mkdir(parents=True, exist_ok=True, mode=0o700)
     content = (ROOT / '.env.example').read_text()
-    for key in ['APP_DB_PASSWORD', 'KEYCLOAK_DB_PASSWORD', 'POSTGRES_ADMIN_PASSWORD',
-                'KEYCLOAK_ADMIN_PASSWORD', 'WEB_CLIENT_SECRET', 'PROVISIONER_CLIENT_SECRET']:
+    for key in ['APP_DB_PASSWORD', 'POSTGRES_ADMIN_PASSWORD']:
         content = content.replace('__' + key + '__', secrets.token_hex(24))
     content = content.replace('__NEWAPI_MANAGEMENT_TOKEN__', 'nap_' + secrets.token_hex(32))
     content = content.replace('__NEWAPI_SESSION_SECRET__', secrets.token_hex(32))
@@ -73,7 +72,7 @@ def configure(args):
         'COMPOSE_PROJECT_NAME': args.project,
         'ACTVERO_PLATFORM_EDITION': 'saas',
         'ACTVERO_APP_URL': args.url,
-        'ACTVERO_OIDC_ISSUER': args.url + '/identity/realms/actvero',
+        'ACTVERO_IDENTITY_BACKEND': 'local',
         'ACTVERO_APP_PORT': str(args.port),
         'ACTVERO_EDGE_PREFIX': args.edge_prefix,
         'ACTVERO_DATA_DIR': str(data),
@@ -104,6 +103,8 @@ class Server:
         else:
             self.docker = ['sudo', '-n', 'docker']
         self.compose = self.docker + ['compose', '--env-file', str(path)]
+        if self.legacy_identity():
+            self.compose += ['--profile', 'legacy-identity']
         for name in ['compose.yaml', 'deploy/same-origin.compose.yaml', 'deploy/server.compose.yaml']:
             self.compose += ['-f', str(ROOT / name)]
 
@@ -113,6 +114,9 @@ class Server:
             kwargs['stdout'] = subprocess.PIPE if capture else None
         return subprocess.run(command, cwd=str(ROOT), env=self.environment, check=True, **kwargs)
 
+    def legacy_identity(self):
+        return self.values.get('ACTVERO_IDENTITY_BACKEND', 'keycloak') == 'keycloak'
+
     def running(self):
         return self.run(['ps', '--status', 'running', '--services'], capture=True).stdout.decode().splitlines()
 
@@ -120,14 +124,15 @@ class Server:
         app_url = origin(self.values['ACTVERO_APP_URL'])
         authority = urlsplit(app_url).netloc
         loopback = 'http://127.0.0.1:' + self.values['ACTVERO_APP_PORT']
+        issuer_path = '/identity/realms/actvero' if self.legacy_identity() else '/api/v1/auth/local'
         for path in ['/api/v1/ready', '/download', '/login',
-                     '/identity/realms/actvero/.well-known/openid-configuration']:
+                     issuer_path + '/.well-known/openid-configuration']:
             with urlopen(Request(loopback + path, headers={'Host': authority}), timeout=20) as response:
                 body = response.read()
                 if response.status != 200:
                     raise ValueError('Health check failed: ' + path)
                 if 'openid-configuration' in path:
-                    if json.loads(body)['issuer'] != app_url + '/identity/realms/actvero':
+                    if json.loads(body)['issuer'] != app_url + issuer_path:
                         raise ValueError('Public identity issuer mismatch.')
         self.run(['ps', '--all'])
         print('Local app, download, login and same-origin OIDC checks passed.')
@@ -153,7 +158,7 @@ class Server:
                     os.chmod(str(entry), 0o700 if entry.is_dir() else 0o600)
         shutil.copy2(str(self.path), str(target / 'environment'))
         os.chmod(str(target / 'environment'), 0o600)
-        for db in ['actvero', 'actvero_identity']:
+        for db in (['actvero', 'actvero_identity'] if self.legacy_identity() else ['actvero']):
             dump = target / (db + '.dump')
             with dump.open('xb') as output:
                 os.chmod(str(dump), 0o600)
@@ -200,7 +205,8 @@ class Server:
         if not no_build:
             self.run(['build', 'postgres'])
             self.run(['build', 'app'])
-            self.run(['build', 'keycloak'])
+            if self.legacy_identity():
+                self.run(['build', 'keycloak'])
             if self.managed_gateway():
                 self.run(['build', 'newapi'])
         backup = None
@@ -277,7 +283,7 @@ def main():
         elif args.action == 'status':
             server.run(['ps', '--all'])
         elif args.action == 'logs':
-            server.run(['logs', '--follow', '--tail', '80', 'app', 'migrate', 'keycloak', 'edge'] + (['newapi'] if server.managed_gateway() else []))
+            server.run(['logs', '--follow', '--tail', '80', 'app', 'migrate', 'edge'] + (['keycloak'] if server.legacy_identity() else []) + (['newapi'] if server.managed_gateway() else []))
         elif args.action == 'check':
             server.verify()
         elif args.action == 'stop':

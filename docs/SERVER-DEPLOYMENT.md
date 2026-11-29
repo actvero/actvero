@@ -14,7 +14,7 @@ make server-up
 make server-check
 ```
 
-生成的 `.env.server` 被忽略，已有文件不会覆盖。此配置采用 SaaS 与同源 `/identity` 入口；只有边缘服务绑定回环端口。部署者通过站点初始化运营身份和组织，不存在通用业务管理员密码。
+生成的 `.env.server` 被忽略，已有文件不会覆盖。此配置采用 SaaS 与同源本地账号登录，身份发现入口为 `/api/v1/auth/local/.well-known/openid-configuration`；只有边缘服务绑定回环端口。部署者通过站点初始化运营身份和组织，不存在通用业务管理员密码。
 
 正式邮件需要配置真实 SMTP。公开 HTTPS、OIDC issuer、回调和匿名拒绝检查之外，还应完成真实身份登录验证。
 
@@ -34,7 +34,7 @@ make server-upgrade HOST=deployment-host REMOTE_PATH=/srv/actvero
 
 ## 数据保护
 
-升级在停止写入后成套备份业务库、身份库、环境及账务 outbox。失败时停止在相应阶段；不自动清库或覆盖恢复。保留原加密密钥与身份配置。
+升级在停止写入后成套备份业务库、环境及账务 outbox。兼容模式另行备份 Keycloak 身份库。失败时停止在相应阶段；不自动清库或覆盖恢复。保留原加密密钥与身份配置。
 
 账务 outbox 位于应用 `/app/data/llm-outbox` 的持久卷中，恢复时与同一备份的业务/身份库配套。其重放处理账务证据，不重新调用模型。不要删除未知费用对应文件来消除异常。
 

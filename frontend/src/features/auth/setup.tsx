@@ -24,7 +24,8 @@ const setupSchema = z
   .object({
     organization_name: z.string().trim().max(60),
     name: z.string().trim().min(1, '请填写姓名').max(100),
-    email: z.email('请填写有效邮箱'),
+    username: z.string().trim().max(100),
+    email: z.union([z.literal(''), z.email('请填写有效邮箱')]),
     password: z.string().min(6, '密码至少 6 个字符').max(128),
     confirm: z.string(),
   })
@@ -40,6 +41,7 @@ export function SetupPage() {
     defaultValues: {
       organization_name: '',
       name: '',
+      username: '',
       email: '',
       password: '',
       confirm: '',
@@ -48,9 +50,19 @@ export function SetupPage() {
   const register = useMutation({
     mutationFn: ({
       confirm: _confirm,
+      username,
+      email,
       ...values
     }: z.infer<typeof setupSchema>) =>
-      api<Schema['Message']>('/setup/register', 'POST', values, session?.csrf),
+      api<Schema['Message']>(
+        '/setup/register',
+        'POST',
+        {
+          ...values,
+          ...(session?.local_login ? { username } : { email }),
+        },
+        session?.csrf
+      ),
     onSuccess: () => {
       form.reset()
       window.location.replace(loginUrl('/console', true))
@@ -66,7 +78,13 @@ export function SetupPage() {
           className='flex flex-col gap-4'
           onSubmit={form.handleSubmit((value) => register.mutate(value))}
         >
-          {(['organization_name', 'name', 'email'] as const)
+          {(
+            [
+              'organization_name',
+              'name',
+              session?.local_login ? 'username' : 'email',
+            ] as const
+          )
             .filter((name) => name !== 'organization_name' || !isSaas)
             .map((name) => (
               <FormField
@@ -80,19 +98,28 @@ export function SetupPage() {
                         {
                           organization_name: '组织名称',
                           name: '管理员姓名',
+                          username: '用户名',
                           email: '邮箱',
                         }[name]
                       }
                     </FormLabel>
                     <FormControl>
                       <Input
+                        required
+                        pattern={
+                          name === 'username'
+                            ? String.raw`[\p{L}\p{N}_.\-]+`
+                            : undefined
+                        }
                         type={name === 'email' ? 'email' : 'text'}
                         autoComplete={
-                          name === 'email'
-                            ? 'email'
-                            : name === 'name'
-                              ? 'name'
-                              : 'organization'
+                          name === 'username'
+                            ? 'username'
+                            : name === 'email'
+                              ? 'email'
+                              : name === 'name'
+                                ? 'name'
+                                : 'organization'
                         }
                         {...field}
                       />

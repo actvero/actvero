@@ -79,7 +79,11 @@ export function LoginPage() {
     >
       <Alert variant='destructive'>
         <AlertDescription>
-          {error === 'cancelled' ? '登录已取消。' : '登录验证未完成或已过期。'}
+          {error === 'cancelled'
+            ? '登录已取消。'
+            : error === 'enterprise_access'
+              ? '企业账号未获得组织访问权限，请联系组织管理员确认账号已开通且成员状态正常。'
+              : '登录验证未完成或已过期。'}
         </AlertDescription>
       </Alert>
       <Button asChild>

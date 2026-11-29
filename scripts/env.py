@@ -12,8 +12,7 @@ if target.exists():
     print(".env 已存在，保留原配置。")
 else:
     content = (root / ".env.example").read_text()
-    for name in ("APP_DB_PASSWORD", "KEYCLOAK_DB_PASSWORD", "POSTGRES_ADMIN_PASSWORD",
-                 "KEYCLOAK_ADMIN_PASSWORD", "WEB_CLIENT_SECRET", "PROVISIONER_CLIENT_SECRET"):
+    for name in ("APP_DB_PASSWORD", "POSTGRES_ADMIN_PASSWORD"):
         content = content.replace("__" + name + "__", secrets.token_hex(24))
     content = content.replace('__NEWAPI_MANAGEMENT_TOKEN__', 'nap_' + secrets.token_hex(32))
     content = content.replace('__NEWAPI_SESSION_SECRET__', secrets.token_hex(32))

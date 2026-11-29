@@ -44,7 +44,8 @@ const schema = z
       .trim()
       .min(1, '请输入姓名')
       .max(100, '姓名最多 100 个字符'),
-    email: z.email('请输入有效邮箱'),
+    username: z.string().trim().max(100),
+    email: z.union([z.literal(''), z.email('请输入有效邮箱')]),
     role: z.enum(['member', 'administrator']),
     password: z
       .string()
@@ -68,13 +69,14 @@ export function AddMemberDialog({
   onCreated: () => void
   path: string
 }) {
-  const { csrf } = useOrganization()
+  const { csrf, session } = useOrganization()
   const client = useQueryClient()
   const request = useRef<{ key: string; id: string } | null>(null)
   const form = useForm<z.infer<typeof schema>>({
     resolver: zodResolver(schema),
     defaultValues: {
       name: '',
+      username: '',
       email: '',
       role: 'member',
       password: '',
@@ -88,6 +90,7 @@ export function AddMemberDialog({
       const key = JSON.stringify([
         value.name,
         value.email.toLowerCase(),
+        value.username,
         value.role,
       ])
       if (request.current?.key !== key)
@@ -98,7 +101,8 @@ export function AddMemberDialog({
         {
           request_id: request.current.id,
           name: value.name,
-          email: value.email,
+          email: value.email || undefined,
+          username: value.username || undefined,
           role: value.role,
           password: value.password,
         },
@@ -111,7 +115,7 @@ export function AddMemberDialog({
       toast.success(
         result.initial_password_reused
           ? '成员已添加，初始密码沿用首次提交的值，请通知对方首次登录后修改。'
-          : '成员已添加，请将登录邮箱和初始密码交给对方，首次登录需修改密码。'
+          : '成员已添加，请将登录账号和初始密码交给对方，首次登录需修改密码。'
       )
       onCreated()
       onClose()
@@ -173,15 +177,38 @@ export function AddMemberDialog({
                 </FormItem>
               )}
             />
+            {session.local_login && (
+              <FormField
+                control={form.control}
+                name='username'
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>用户名</FormLabel>
+                    <FormControl>
+                      <Input
+                        {...field}
+                        required
+                        autoComplete='off'
+                        disabled={creation.isPending}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
             <FormField
               control={form.control}
               name='email'
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>邮箱</FormLabel>
+                  <FormLabel>
+                    {session.local_login ? '邮箱（选填）' : '邮箱'}
+                  </FormLabel>
                   <FormControl>
                     <Input
                       {...field}
+                      required={!session.local_login}
                       type='email'
                       autoComplete='off'
                       placeholder='name@example.com'

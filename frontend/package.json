@@ -4,8 +4,8 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "pnpm run build:identity && vite --host 127.0.0.1 --port 5194 --strictPort",
-    "build": "python3 ../scripts/build-identity-theme.py && tsc -b && vite build && python3 ../scripts/build-identity-theme.py --css",
+    "dev": "vite --host 127.0.0.1 --port 5194 --strictPort",
+    "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
     "format:check": "prettier --check .",
@@ -17,7 +17,7 @@
     "test:browser": "vitest",
     "test:coverage": "vitest run --coverage --browser.headless",
     "test:browser:install": "playwright install chromium --with-deps",
-    "dev:reference": "pnpm run build:identity && vite --host 127.0.0.1 --port 5194 --strictPort --mode reference",
+    "dev:reference": "vite --host 127.0.0.1 --port 5194 --strictPort --mode reference",
     "build:identity": "python3 ../scripts/build-identity-theme.py && node scripts/build-identity-css.mjs"
   },
   "dependencies": {

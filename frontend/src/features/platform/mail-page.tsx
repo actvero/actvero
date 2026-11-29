@@ -68,7 +68,7 @@ export function PlatformMailPage() {
               }
             />
             <p className='text-sm text-muted-foreground'>
-              用于邀请邮件。账号验证与密码重置使用身份服务的邮件配置。
+              用于发送邀请、邮箱验证和密码找回邮件。
             </p>
           </CardContent>
         </Card>

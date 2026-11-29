@@ -350,9 +350,19 @@ async def assign(
     if payload.version != member.version:
         raise HTTPException(409, "成员已被修改，请刷新后重试")
     await validate_departments(db, tenant_id, payload.department_ids)
+    current_ids = set(
+        await db.scalars(
+            select(DepartmentMember.department_id).where(
+                DepartmentMember.tenant_id == tenant_id, DepartmentMember.member_id == member_id
+            )
+        )
+    )
+    desired = set(payload.department_ids)
     await db.execute(
         delete(DepartmentMember).where(
-            DepartmentMember.tenant_id == tenant_id, DepartmentMember.member_id == member_id
+            DepartmentMember.tenant_id == tenant_id,
+            DepartmentMember.member_id == member_id,
+            DepartmentMember.department_id.in_(current_ids - desired),
         )
     )
     db.add_all(
@@ -361,7 +371,7 @@ async def assign(
             member_id=member_id,
             department_id=department_id,
         )
-        for department_id in payload.department_ids
+        for department_id in desired - current_ids
     )
     member.version += 1
     record(

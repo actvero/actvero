@@ -14,6 +14,7 @@ import { Route as PlatformRouteImport } from './routes/platform'
 import { Route as OrganizationOnboardingRouteImport } from './routes/organization-onboarding'
 import { Route as OrganizationInviteRouteImport } from './routes/organization-invite'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as LocalLoginRouteImport } from './routes/local-login'
 import { Route as JoinRouteImport } from './routes/join'
 import { Route as DownloadRouteImport } from './routes/download'
 import { Route as ConsoleRouteImport } from './routes/console'
@@ -60,6 +61,7 @@ import { Route as PlatformSettingsStorageRouteImport } from './routes/platform.s
 import { Route as PlatformSettingsRegistrationRouteImport } from './routes/platform.settings.registration'
 import { Route as PlatformSettingsPortalRouteImport } from './routes/platform.settings.portal'
 import { Route as PlatformSettingsMailRouteImport } from './routes/platform.settings.mail'
+import { Route as PlatformSettingsIdentityRouteImport } from './routes/platform.settings.identity'
 import { Route as PlatformSettingsGeneralRouteImport } from './routes/platform.settings.general'
 import { Route as PlatformSettingsDownloadsRouteImport } from './routes/platform.settings.downloads'
 import { Route as PlatformSettingsCliRouteImport } from './routes/platform.settings.cli'
@@ -68,6 +70,7 @@ import { Route as AuthenticatedSystemTemplatesRouteImport } from './routes/_auth
 import { Route as AuthenticatedSystemStorageRouteImport } from './routes/_authenticated/system.storage'
 import { Route as AuthenticatedSystemPortalRouteImport } from './routes/_authenticated/system.portal'
 import { Route as AuthenticatedSystemMailRouteImport } from './routes/_authenticated/system.mail'
+import { Route as AuthenticatedSystemIdentityRouteImport } from './routes/_authenticated/system.identity'
 import { Route as AuthenticatedSystemGeneralRouteImport } from './routes/_authenticated/system.general'
 import { Route as AuthenticatedSystemDownloadsRouteImport } from './routes/_authenticated/system.downloads'
 import { Route as AuthenticatedSystemCliRouteImport } from './routes/_authenticated/system.cli'
@@ -99,6 +102,11 @@ const OrganizationInviteRoute = OrganizationInviteRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LocalLoginRoute = LocalLoginRouteImport.update({
+  id: '/local-login',
+  path: '/local-login',
   getParentRoute: () => rootRouteImport,
 } as any)
 const JoinRoute = JoinRouteImport.update({
@@ -344,6 +352,12 @@ const PlatformSettingsMailRoute = PlatformSettingsMailRouteImport.update({
   path: '/mail',
   getParentRoute: () => PlatformSettingsRoute,
 } as any)
+const PlatformSettingsIdentityRoute =
+  PlatformSettingsIdentityRouteImport.update({
+    id: '/identity',
+    path: '/identity',
+    getParentRoute: () => PlatformSettingsRoute,
+  } as any)
 const PlatformSettingsGeneralRoute = PlatformSettingsGeneralRouteImport.update({
   id: '/general',
   path: '/general',
@@ -389,6 +403,12 @@ const AuthenticatedSystemMailRoute = AuthenticatedSystemMailRouteImport.update({
   path: '/mail',
   getParentRoute: () => AuthenticatedSystemRoute,
 } as any)
+const AuthenticatedSystemIdentityRoute =
+  AuthenticatedSystemIdentityRouteImport.update({
+    id: '/identity',
+    path: '/identity',
+    getParentRoute: () => AuthenticatedSystemRoute,
+  } as any)
 const AuthenticatedSystemGeneralRoute =
   AuthenticatedSystemGeneralRouteImport.update({
     id: '/general',
@@ -435,6 +455,7 @@ export interface FileRoutesByFullPath {
   '/console': typeof ConsoleRoute
   '/download': typeof DownloadRoute
   '/join': typeof JoinRoute
+  '/local-login': typeof LocalLoginRoute
   '/login': typeof LoginRoute
   '/organization-invite': typeof OrganizationInviteRoute
   '/organization-onboarding': typeof OrganizationOnboardingRoute
@@ -478,6 +499,7 @@ export interface FileRoutesByFullPath {
   '/system/cli': typeof AuthenticatedSystemCliRoute
   '/system/downloads': typeof AuthenticatedSystemDownloadsRoute
   '/system/general': typeof AuthenticatedSystemGeneralRoute
+  '/system/identity': typeof AuthenticatedSystemIdentityRoute
   '/system/mail': typeof AuthenticatedSystemMailRoute
   '/system/portal': typeof AuthenticatedSystemPortalRoute
   '/system/storage': typeof AuthenticatedSystemStorageRoute
@@ -486,6 +508,7 @@ export interface FileRoutesByFullPath {
   '/platform/settings/cli': typeof PlatformSettingsCliRoute
   '/platform/settings/downloads': typeof PlatformSettingsDownloadsRoute
   '/platform/settings/general': typeof PlatformSettingsGeneralRoute
+  '/platform/settings/identity': typeof PlatformSettingsIdentityRoute
   '/platform/settings/mail': typeof PlatformSettingsMailRoute
   '/platform/settings/portal': typeof PlatformSettingsPortalRoute
   '/platform/settings/registration': typeof PlatformSettingsRegistrationRoute
@@ -502,6 +525,7 @@ export interface FileRoutesByTo {
   '/console': typeof ConsoleRoute
   '/download': typeof DownloadRoute
   '/join': typeof JoinRoute
+  '/local-login': typeof LocalLoginRoute
   '/login': typeof LoginRoute
   '/organization-invite': typeof OrganizationInviteRoute
   '/organization-onboarding': typeof OrganizationOnboardingRoute
@@ -542,6 +566,7 @@ export interface FileRoutesByTo {
   '/system/cli': typeof AuthenticatedSystemCliRoute
   '/system/downloads': typeof AuthenticatedSystemDownloadsRoute
   '/system/general': typeof AuthenticatedSystemGeneralRoute
+  '/system/identity': typeof AuthenticatedSystemIdentityRoute
   '/system/mail': typeof AuthenticatedSystemMailRoute
   '/system/portal': typeof AuthenticatedSystemPortalRoute
   '/system/storage': typeof AuthenticatedSystemStorageRoute
@@ -550,6 +575,7 @@ export interface FileRoutesByTo {
   '/platform/settings/cli': typeof PlatformSettingsCliRoute
   '/platform/settings/downloads': typeof PlatformSettingsDownloadsRoute
   '/platform/settings/general': typeof PlatformSettingsGeneralRoute
+  '/platform/settings/identity': typeof PlatformSettingsIdentityRoute
   '/platform/settings/mail': typeof PlatformSettingsMailRoute
   '/platform/settings/portal': typeof PlatformSettingsPortalRoute
   '/platform/settings/registration': typeof PlatformSettingsRegistrationRoute
@@ -568,6 +594,7 @@ export interface FileRoutesById {
   '/console': typeof ConsoleRoute
   '/download': typeof DownloadRoute
   '/join': typeof JoinRoute
+  '/local-login': typeof LocalLoginRoute
   '/login': typeof LoginRoute
   '/organization-invite': typeof OrganizationInviteRoute
   '/organization-onboarding': typeof OrganizationOnboardingRoute
@@ -611,6 +638,7 @@ export interface FileRoutesById {
   '/_authenticated/system/cli': typeof AuthenticatedSystemCliRoute
   '/_authenticated/system/downloads': typeof AuthenticatedSystemDownloadsRoute
   '/_authenticated/system/general': typeof AuthenticatedSystemGeneralRoute
+  '/_authenticated/system/identity': typeof AuthenticatedSystemIdentityRoute
   '/_authenticated/system/mail': typeof AuthenticatedSystemMailRoute
   '/_authenticated/system/portal': typeof AuthenticatedSystemPortalRoute
   '/_authenticated/system/storage': typeof AuthenticatedSystemStorageRoute
@@ -619,6 +647,7 @@ export interface FileRoutesById {
   '/platform/settings/cli': typeof PlatformSettingsCliRoute
   '/platform/settings/downloads': typeof PlatformSettingsDownloadsRoute
   '/platform/settings/general': typeof PlatformSettingsGeneralRoute
+  '/platform/settings/identity': typeof PlatformSettingsIdentityRoute
   '/platform/settings/mail': typeof PlatformSettingsMailRoute
   '/platform/settings/portal': typeof PlatformSettingsPortalRoute
   '/platform/settings/registration': typeof PlatformSettingsRegistrationRoute
@@ -637,6 +666,7 @@ export interface FileRouteTypes {
     | '/console'
     | '/download'
     | '/join'
+    | '/local-login'
     | '/login'
     | '/organization-invite'
     | '/organization-onboarding'
@@ -680,6 +710,7 @@ export interface FileRouteTypes {
     | '/system/cli'
     | '/system/downloads'
     | '/system/general'
+    | '/system/identity'
     | '/system/mail'
     | '/system/portal'
     | '/system/storage'
@@ -688,6 +719,7 @@ export interface FileRouteTypes {
     | '/platform/settings/cli'
     | '/platform/settings/downloads'
     | '/platform/settings/general'
+    | '/platform/settings/identity'
     | '/platform/settings/mail'
     | '/platform/settings/portal'
     | '/platform/settings/registration'
@@ -704,6 +736,7 @@ export interface FileRouteTypes {
     | '/console'
     | '/download'
     | '/join'
+    | '/local-login'
     | '/login'
     | '/organization-invite'
     | '/organization-onboarding'
@@ -744,6 +777,7 @@ export interface FileRouteTypes {
     | '/system/cli'
     | '/system/downloads'
     | '/system/general'
+    | '/system/identity'
     | '/system/mail'
     | '/system/portal'
     | '/system/storage'
@@ -752,6 +786,7 @@ export interface FileRouteTypes {
     | '/platform/settings/cli'
     | '/platform/settings/downloads'
     | '/platform/settings/general'
+    | '/platform/settings/identity'
     | '/platform/settings/mail'
     | '/platform/settings/portal'
     | '/platform/settings/registration'
@@ -769,6 +804,7 @@ export interface FileRouteTypes {
     | '/console'
     | '/download'
     | '/join'
+    | '/local-login'
     | '/login'
     | '/organization-invite'
     | '/organization-onboarding'
@@ -812,6 +848,7 @@ export interface FileRouteTypes {
     | '/_authenticated/system/cli'
     | '/_authenticated/system/downloads'
     | '/_authenticated/system/general'
+    | '/_authenticated/system/identity'
     | '/_authenticated/system/mail'
     | '/_authenticated/system/portal'
     | '/_authenticated/system/storage'
@@ -820,6 +857,7 @@ export interface FileRouteTypes {
     | '/platform/settings/cli'
     | '/platform/settings/downloads'
     | '/platform/settings/general'
+    | '/platform/settings/identity'
     | '/platform/settings/mail'
     | '/platform/settings/portal'
     | '/platform/settings/registration'
@@ -838,6 +876,7 @@ export interface RootRouteChildren {
   ConsoleRoute: typeof ConsoleRoute
   DownloadRoute: typeof DownloadRoute
   JoinRoute: typeof JoinRoute
+  LocalLoginRoute: typeof LocalLoginRoute
   LoginRoute: typeof LoginRoute
   OrganizationInviteRoute: typeof OrganizationInviteRoute
   OrganizationOnboardingRoute: typeof OrganizationOnboardingRoute
@@ -882,6 +921,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/local-login': {
+      id: '/local-login'
+      path: '/local-login'
+      fullPath: '/local-login'
+      preLoaderRoute: typeof LocalLoginRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/join': {
@@ -1206,6 +1252,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PlatformSettingsMailRouteImport
       parentRoute: typeof PlatformSettingsRoute
     }
+    '/platform/settings/identity': {
+      id: '/platform/settings/identity'
+      path: '/identity'
+      fullPath: '/platform/settings/identity'
+      preLoaderRoute: typeof PlatformSettingsIdentityRouteImport
+      parentRoute: typeof PlatformSettingsRoute
+    }
     '/platform/settings/general': {
       id: '/platform/settings/general'
       path: '/general'
@@ -1260,6 +1313,13 @@ declare module '@tanstack/react-router' {
       path: '/mail'
       fullPath: '/system/mail'
       preLoaderRoute: typeof AuthenticatedSystemMailRouteImport
+      parentRoute: typeof AuthenticatedSystemRoute
+    }
+    '/_authenticated/system/identity': {
+      id: '/_authenticated/system/identity'
+      path: '/identity'
+      fullPath: '/system/identity'
+      preLoaderRoute: typeof AuthenticatedSystemIdentityRouteImport
       parentRoute: typeof AuthenticatedSystemRoute
     }
     '/_authenticated/system/general': {
@@ -1318,6 +1378,7 @@ interface AuthenticatedSystemRouteChildren {
   AuthenticatedSystemCliRoute: typeof AuthenticatedSystemCliRoute
   AuthenticatedSystemDownloadsRoute: typeof AuthenticatedSystemDownloadsRoute
   AuthenticatedSystemGeneralRoute: typeof AuthenticatedSystemGeneralRoute
+  AuthenticatedSystemIdentityRoute: typeof AuthenticatedSystemIdentityRoute
   AuthenticatedSystemMailRoute: typeof AuthenticatedSystemMailRoute
   AuthenticatedSystemPortalRoute: typeof AuthenticatedSystemPortalRoute
   AuthenticatedSystemStorageRoute: typeof AuthenticatedSystemStorageRoute
@@ -1329,6 +1390,7 @@ const AuthenticatedSystemRouteChildren: AuthenticatedSystemRouteChildren = {
   AuthenticatedSystemCliRoute: AuthenticatedSystemCliRoute,
   AuthenticatedSystemDownloadsRoute: AuthenticatedSystemDownloadsRoute,
   AuthenticatedSystemGeneralRoute: AuthenticatedSystemGeneralRoute,
+  AuthenticatedSystemIdentityRoute: AuthenticatedSystemIdentityRoute,
   AuthenticatedSystemMailRoute: AuthenticatedSystemMailRoute,
   AuthenticatedSystemPortalRoute: AuthenticatedSystemPortalRoute,
   AuthenticatedSystemStorageRoute: AuthenticatedSystemStorageRoute,
@@ -1418,6 +1480,7 @@ interface PlatformSettingsRouteChildren {
   PlatformSettingsCliRoute: typeof PlatformSettingsCliRoute
   PlatformSettingsDownloadsRoute: typeof PlatformSettingsDownloadsRoute
   PlatformSettingsGeneralRoute: typeof PlatformSettingsGeneralRoute
+  PlatformSettingsIdentityRoute: typeof PlatformSettingsIdentityRoute
   PlatformSettingsMailRoute: typeof PlatformSettingsMailRoute
   PlatformSettingsPortalRoute: typeof PlatformSettingsPortalRoute
   PlatformSettingsRegistrationRoute: typeof PlatformSettingsRegistrationRoute
@@ -1430,6 +1493,7 @@ const PlatformSettingsRouteChildren: PlatformSettingsRouteChildren = {
   PlatformSettingsCliRoute: PlatformSettingsCliRoute,
   PlatformSettingsDownloadsRoute: PlatformSettingsDownloadsRoute,
   PlatformSettingsGeneralRoute: PlatformSettingsGeneralRoute,
+  PlatformSettingsIdentityRoute: PlatformSettingsIdentityRoute,
   PlatformSettingsMailRoute: PlatformSettingsMailRoute,
   PlatformSettingsPortalRoute: PlatformSettingsPortalRoute,
   PlatformSettingsRegistrationRoute: PlatformSettingsRegistrationRoute,
@@ -1467,6 +1531,7 @@ const rootRouteChildren: RootRouteChildren = {
   ConsoleRoute: ConsoleRoute,
   DownloadRoute: DownloadRoute,
   JoinRoute: JoinRoute,
+  LocalLoginRoute: LocalLoginRoute,
   LoginRoute: LoginRoute,
   OrganizationInviteRoute: OrganizationInviteRoute,
   OrganizationOnboardingRoute: OrganizationOnboardingRoute,

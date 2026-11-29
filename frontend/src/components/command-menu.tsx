@@ -40,11 +40,12 @@ export function CommandMenu() {
         <ScrollArea type='hover' className='h-72 pe-1'>
           <CommandEmpty>没有找到匹配页面</CommandEmpty>
           {(data?.platform_operator && platform
-            ? platformNavigation()
+            ? platformNavigation(data?.local_login)
             : navigation(
                 data?.organization?.role === 'administrator',
                 data?.platform_edition === 'community' &&
-                  data?.instance_administrator
+                  data?.instance_administrator,
+                data?.local_login
               )
           ).map((group) => (
             <CommandGroup key={group.title} heading={group.title}>

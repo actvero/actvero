@@ -2,6 +2,7 @@
 
 from app.modules.access_keys.models import AccessKey, AccessKeyPolicy
 from app.modules.audit.models import AuditEvent
+from app.modules.auth.local_models import EnterpriseIdentity, LocalAccount
 from app.modules.auth.models import OrganizationOpeningFlow, RateLimit, WebSession
 from app.modules.client_distribution.models import (
     ClientArtifact,
@@ -156,6 +157,8 @@ __all__ = [
     "OrganizationOpening",
     "PlatformOperator",
     "Tenant",
+    "EnterpriseIdentity",
+    "LocalAccount",
     "LoginIdentity",
     "User",
 ]

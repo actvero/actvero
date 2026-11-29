@@ -26,6 +26,7 @@ class Tenant(Base):
     instance_slot: Mapped[int] = mapped_column(default=1, server_default="1", unique=True)
     name: Mapped[str] = mapped_column(String(60))
     active: Mapped[bool] = mapped_column(default=True)
+    directory_sync_due: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -55,6 +56,7 @@ class Installation(Base):
     platform_logo_version: Mapped[UUID | None] = mapped_column()
     branding_assets: Mapped[dict[str, str]] = mapped_column(JSON, default=dict, server_default="{}")
     identity_branding_revision: Mapped[UUID | None] = mapped_column()
+    enterprise_connection: Mapped[str | None] = mapped_column(Text)
     platform_mail_ciphertext: Mapped[str | None] = mapped_column(Text)
     portal_enabled: Mapped[bool] = mapped_column(default=False, server_default="false")
     # None preserves the deployment default until a platform operator saves a choice.

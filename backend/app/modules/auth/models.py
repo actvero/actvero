@@ -39,6 +39,7 @@ class WebSession(Base):
     tenant_id: Mapped[UUID | None] = mapped_column(ForeignKey("tenants.id"))
     # The hash of the newest attempt prevents stale callbacks replacing a newer login.
     login_state: Mapped[str | None] = mapped_column(String(64))
+    enterprise_flow: Mapped[str | None] = mapped_column()
     login_data: Mapped[str | None] = mapped_column()
     login_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
