@@ -2,7 +2,7 @@ import { useId, useState } from 'react'
 import { z } from 'zod'
 import { useForm, useFieldArray, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Plus, Trash2, ChevronDown, Plug } from 'lucide-react'
+import { Plus, Trash2, ChevronDown, Plug, Eye } from 'lucide-react'
 import { avatarDataUrl } from '@/lib/avatar-image'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -32,12 +32,14 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Separator } from '@/components/ui/separator'
+import { Textarea } from '@/components/ui/textarea'
 import { AvatarEditor } from '@/components/avatar-editor'
 import { MemberPicker } from '@/components/member-picker'
 import { PasswordInput } from '@/components/password-input'
 import { RequestError } from '@/components/request-state'
 import { departmentGrantSchema } from '@/features/departments/scope'
 import { Choice } from './choice'
+import { ConnectorPreview } from './presentation'
 import {
   useReturnFocus,
   authNames,
@@ -46,90 +48,142 @@ import {
   type Service,
 } from './shared'
 
-const schema = z
-  .object({
-    usage_scope: z.enum(['administrators', 'selected', 'organization']),
-    member_ids: z.array(z.string()).max(1000, '最多选择 1000 名成员'),
-    department_grants: z.array(departmentGrantSchema).max(100),
-    connection_options: z.object({
-      connect_timeout: z.number().int().min(1).max(120),
-      request_timeout: z.number().int().min(1).max(600),
-      total_timeout: z.number().int().min(1).max(900),
-      reset_on_progress: z.boolean(),
-      health_enabled: z.boolean(),
-      health_interval: z.number().int().min(30).max(3600),
-    }),
-    name: z.string().trim().min(1, '请输入名称').max(100),
-    description: z.string().trim().max(2000, '简介最多 2000 字符'),
-    icon: z.string(),
-    transport: z.enum(['http', 'sse']),
-    url: z.string().trim(),
-    auth_mode: z.enum(['none', 'organization', 'personal', 'oauth']),
-    credential_fields: z.array(
-      z.object({
-        key: z.string(),
-        label: z.string(),
-        header: z.string(),
-        bearer: z.boolean(),
-      })
-    ),
-    credential_values: z.record(z.string(), z.string()),
-    authorization_url: z.string().trim(),
-    token_url: z.string().trim(),
-    client_id: z.string().trim(),
-    scopes: z.string().trim(),
-  })
-  .superRefine((v, ctx) => {
-    if (
-      v.usage_scope === 'selected' &&
-      !v.member_ids.length &&
-      !v.department_grants.length
+const schema = z.object({
+  usage_scope: z.enum(['administrators', 'selected', 'organization']),
+  member_ids: z.array(z.string()).max(1000, '最多选择 1000 名成员'),
+  department_grants: z.array(departmentGrantSchema).max(100),
+  connection_options: z.object({
+    connect_timeout: z.number().int().min(1).max(120),
+    request_timeout: z.number().int().min(1).max(600),
+    total_timeout: z.number().int().min(1).max(900),
+    reset_on_progress: z.boolean(),
+    health_enabled: z.boolean(),
+    health_interval: z.number().int().min(30).max(3600),
+  }),
+  name: z.string().trim().min(1, '请输入名称').max(100),
+  display_name: z.string().trim().max(100),
+  examples: z
+    .array(
+      z.object({ value: z.string().trim().min(1, '请输入使用示例').max(500) })
     )
-      ctx.addIssue({
-        code: 'custom',
-        path: ['member_ids'],
-        message: '请选择至少一个部门或成员，或改为仅管理员',
-      })
-    if (
-      v.connection_options.total_timeout <
-      Math.max(
-        v.connection_options.connect_timeout,
-        v.connection_options.request_timeout
-      )
-    )
-      ctx.addIssue({
-        code: 'custom',
-        path: ['connection_options', 'total_timeout'],
-        message: '最大总耗时不能小于连接超时或请求超时',
-      })
-    if (!/^https?:\/\//.test(v.url))
-      ctx.addIssue({
-        code: 'custom',
-        path: ['url'],
-        message: '请输入完整 HTTP(S) 服务地址',
-      })
-    if (['organization', 'personal'].includes(v.auth_mode)) {
-      v.credential_fields.forEach((f, i) => {
-        if (!f.label.trim())
-          ctx.addIssue({
-            code: 'custom',
-            path: ['credential_fields', i, 'label'],
-            message: '请输入输入框名称',
-          })
-        if (!f.header.trim())
-          ctx.addIssue({
-            code: 'custom',
-            path: ['credential_fields', i, 'header'],
-            message: '请输入请求头名称',
-          })
-      })
-    }
-    if (v.auth_mode === 'oauth')
-      for (const k of ['authorization_url', 'token_url', 'client_id'] as const)
-        if (!v[k])
-          ctx.addIssue({ code: 'custom', path: [k], message: '此项必填' })
-  })
+    .max(8),
+  description: z.string().trim().max(2000, '简介最多 2000 字符'),
+  icon: z.string(),
+  transport: z.enum(['http', 'sse']),
+  url: z.string().trim(),
+  auth_mode: z.enum(['none', 'organization', 'personal', 'oauth']),
+  credential_fields: z.array(
+    z.object({
+      key: z.string(),
+      label: z.string(),
+      header: z.string(),
+      bearer: z.boolean(),
+    })
+  ),
+  credential_values: z.record(z.string(), z.string()),
+  authorization_url: z.string().trim(),
+  token_url: z.string().trim(),
+  client_id: z.string().trim(),
+  scopes: z.string().trim(),
+})
 type Values = z.infer<typeof schema>
+function defaultValues(service?: Service): Values {
+  return {
+    usage_scope:
+      service?.audience === 'selected'
+        ? service.member_ids?.length || service.department_grants?.length
+          ? 'selected'
+          : 'administrators'
+        : 'organization',
+    member_ids: service?.member_ids || [],
+    department_grants: service?.department_grants ?? [],
+    connection_options: {
+      connect_timeout: 30,
+      request_timeout: 120,
+      total_timeout: 300,
+      reset_on_progress: false,
+      health_enabled: false,
+      health_interval: 60,
+      ...service?.connection_options,
+    },
+    name: service?.name || '',
+    display_name: service?.display_name || '',
+    examples: (service?.examples ?? []).map((value) => ({ value })),
+    description: service?.description || '',
+    icon: service?.icon || '',
+    transport: service?.transport === 'sse' ? 'sse' : 'http',
+    url: service?.url || '',
+    auth_mode: service?.auth_mode || 'none',
+    credential_fields: service?.credential_fields || [],
+    credential_values: {},
+    authorization_url: service?.oauth?.authorization_url || '',
+    token_url: service?.oauth?.token_url || '',
+    client_id: service?.oauth?.client_id || '',
+    scopes: service?.oauth?.scopes || '',
+  }
+}
+const presentationKeys = new Set([
+  'display_name',
+  'description',
+  'icon',
+  'examples',
+])
+function presentationOnly(values: Values, initial: Values) {
+  const changed = (Object.keys(initial) as (keyof Values)[]).filter(
+    (key) => JSON.stringify(values[key]) !== JSON.stringify(initial[key])
+  )
+  return changed.length > 0 && changed.every((key) => presentationKeys.has(key))
+}
+function validateConfiguration(v: Values, ctx: z.RefinementCtx) {
+  if (
+    v.usage_scope === 'selected' &&
+    !v.member_ids.length &&
+    !v.department_grants.length
+  )
+    ctx.addIssue({
+      code: 'custom',
+      path: ['member_ids'],
+      message: '请选择至少一个部门或成员，或改为仅管理员',
+    })
+  if (
+    v.connection_options.total_timeout <
+    Math.max(
+      v.connection_options.connect_timeout,
+      v.connection_options.request_timeout
+    )
+  )
+    ctx.addIssue({
+      code: 'custom',
+      path: ['connection_options', 'total_timeout'],
+      message: '最大总耗时不能小于连接超时或请求超时',
+    })
+  if (!/^https?:\/\//.test(v.url))
+    ctx.addIssue({
+      code: 'custom',
+      path: ['url'],
+      message: '请输入完整 HTTP(S) 服务地址',
+    })
+  if (['organization', 'personal'].includes(v.auth_mode)) {
+    v.credential_fields.forEach((f, i) => {
+      if (!f.label.trim())
+        ctx.addIssue({
+          code: 'custom',
+          path: ['credential_fields', i, 'label'],
+          message: '请输入输入框名称',
+        })
+      if (!f.header.trim())
+        ctx.addIssue({
+          code: 'custom',
+          path: ['credential_fields', i, 'header'],
+          message: '请输入请求头名称',
+        })
+    })
+  }
+  if (v.auth_mode === 'oauth')
+    for (const k of ['authorization_url', 'token_url', 'client_id'] as const)
+      if (!v[k])
+        ctx.addIssue({ code: 'custom', path: [k], message: '此项必填' })
+}
 type Format = 'bearer' | 'api-key' | 'custom'
 function initialFormat(service?: Service): Format {
   const fields = service?.credential_fields || []
@@ -142,7 +196,7 @@ function initialFormat(service?: Service): Format {
   return fields[0].bearer ? 'custom' : 'api-key'
 }
 export function ServiceEditor({
-  service,
+  service: initialService,
   close,
   returnFocus,
 }: {
@@ -150,6 +204,9 @@ export function ServiceEditor({
   returnFocus?: () => void
   close: () => void
 }) {
+  const [service] = useState(initialService)
+  const [initialValues] = useState(() => defaultValues(service))
+  const [preview, setPreview] = useState(false)
   const formatId = useId()
   const restoreFocus = useReturnFocus(returnFocus)
   const { write, rememberSaved, discoverSaved } = useMcp()
@@ -159,39 +216,15 @@ export function ServiceEditor({
   const [error, setError] = useState<unknown>(null)
   const [format, setFormat] = useState<Format>(() => initialFormat(service))
   const form = useForm<Values>({
-    resolver: zodResolver(schema),
-    defaultValues: {
-      usage_scope:
-        service?.audience === 'selected'
-          ? service.member_ids?.length || service.department_grants?.length
-            ? 'selected'
-            : 'administrators'
-          : 'organization',
-      member_ids: service?.member_ids || [],
-      department_grants: service?.department_grants ?? [],
-      connection_options: {
-        connect_timeout: 30,
-        request_timeout: 120,
-        total_timeout: 300,
-        reset_on_progress: false,
-        health_enabled: false,
-        health_interval: 60,
-        ...service?.connection_options,
-      },
-      name: service?.name || '',
-      description: service?.description || '',
-      icon: service?.icon || '',
-      transport: service?.transport === 'sse' ? 'sse' : 'http',
-      url: service?.url || '',
-      auth_mode: service?.auth_mode || 'none',
-      credential_fields: service?.credential_fields || [],
-      credential_values: {},
-      authorization_url: service?.oauth?.authorization_url || '',
-      token_url: service?.oauth?.token_url || '',
-      client_id: service?.oauth?.client_id || '',
-      scopes: service?.oauth?.scopes || '',
-    },
+    resolver: zodResolver(
+      schema.superRefine((values, ctx) => {
+        if (!service || !presentationOnly(values, initialValues))
+          validateConfiguration(values, ctx)
+      })
+    ),
+    defaultValues: initialValues,
   })
+  const examples = useFieldArray({ control: form.control, name: 'examples' })
   const fields = useFieldArray({
     control: form.control,
     name: 'credential_fields',
@@ -220,8 +253,8 @@ export function ServiceEditor({
   }
   const text = (
     name:
+      | 'display_name'
       | 'name'
-      | 'description'
       | 'url'
       | 'authorization_url'
       | 'token_url'
@@ -246,7 +279,8 @@ export function ServiceEditor({
   )
   async function submit(v: Values) {
     let values: Record<string, string> | undefined
-    if (v.auth_mode === 'organization') {
+    const displayOnly = service && presentationOnly(v, initialValues)
+    if (!displayOnly && v.auth_mode === 'organization') {
       const definition = (fs: Values['credential_fields']) =>
         fs.map(({ key, header, bearer }) => ({ key, header, bearer }))
       const needsValues =
@@ -277,12 +311,17 @@ export function ServiceEditor({
     setPending(true)
     setError(null)
     try {
+      const presentation = {
+        display_name: v.display_name,
+        description: v.description,
+        icon: v.icon,
+        examples: v.examples.map((example) => example.value),
+      }
       const body = {
         ...(service ? serviceInput(service) : {}),
         name: v.name,
         connection_options: v.connection_options,
-        description: v.description,
-        icon: v.icon,
+        ...presentation,
         transport: v.transport,
         url: v.url,
         enabled: service?.enabled || false,
@@ -308,13 +347,17 @@ export function ServiceEditor({
         ...(service ? { version: service.version } : {}),
       }
       const saved = await write<Service>(
-        '/services' + (service ? '/' + service.id : ''),
+        displayOnly
+          ? `/services/${service.id}/presentation`
+          : service
+            ? `/services/${service.id}`
+            : '/services',
         service ? 'PUT' : 'POST',
-        body
+        displayOnly ? { ...presentation, version: service.version } : body
       )
       form.reset()
       rememberSaved([saved])
-      if (!saved.checked_at) void discoverSaved([saved])
+      if (!displayOnly && !saved.checked_at) void discoverSaved([saved])
       close()
     } catch (e) {
       setError(e)
@@ -382,15 +425,86 @@ export function ServiceEditor({
                     </FormItem>
                   )}
                 />
-                <div className='grid min-w-0 flex-1 gap-4 sm:grid-cols-3'>
+                <div className='grid min-w-0 flex-1 gap-4 sm:grid-cols-2'>
                   <div className='min-w-0'>
                     {text('name', '服务名称', '例如：企业文档')}
                   </div>
-                  <div className='min-w-0 sm:col-span-2'>
-                    {text('description', '简介', '描述这个服务能做什么')}
+                  <div className='min-w-0'>
+                    {text('display_name', '显示名称', '默认使用服务名称')}
                   </div>
                 </div>
               </div>
+              <FormField
+                control={form.control}
+                name='description'
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>简介</FormLabel>
+                    <FormControl>
+                      <Textarea {...field} rows={3} disabled={pending} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <fieldset className='flex flex-col gap-3'>
+                <legend className='mb-3 text-sm font-medium'>使用示例</legend>
+                {examples.fields.map((f, i) => (
+                  <div key={f.id} className='flex items-start gap-2'>
+                    <FormField
+                      control={form.control}
+                      name={`examples.${i}.value`}
+                      render={({ field }) => (
+                        <FormItem className='flex-1'>
+                          <FormLabel className='sr-only'>
+                            使用示例 {i + 1}
+                          </FormLabel>
+                          <FormControl>
+                            <Input
+                              {...field}
+                              disabled={pending || readingIcon}
+                              placeholder='例如：帮我汇总本周收到的客户反馈'
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <Button
+                      type='button'
+                      variant='ghost'
+                      size='icon'
+                      aria-label={`删除示例 ${i + 1}`}
+                      disabled={pending || readingIcon}
+                      onClick={() => examples.remove(i)}
+                    >
+                      <Trash2 />
+                    </Button>
+                  </div>
+                ))}
+                <Button
+                  className='self-start'
+                  type='button'
+                  variant='outline'
+                  size='sm'
+                  disabled={pending || examples.fields.length >= 8}
+                  onClick={() => examples.append({ value: '' })}
+                >
+                  <Plus />
+                  添加示例
+                </Button>
+              </fieldset>
+              <Button
+                variant='outline'
+                size='sm'
+                className='self-start'
+                type='button'
+                disabled={pending || readingIcon}
+                onClick={() => setPreview(true)}
+              >
+                <Eye />
+                预览连接器
+              </Button>
             </fieldset>
             <fieldset className='flex min-w-0 flex-col gap-4'>
               <legend className='mb-3 font-medium'>连接配置</legend>
@@ -832,6 +946,18 @@ export function ServiceEditor({
             </DialogFooter>
           </form>
         </Form>
+        {preview && (
+          <ConnectorPreview
+            close={() => setPreview(false)}
+            name={form.getValues('display_name') || form.getValues('name')}
+            description={form.getValues('description')}
+            icon={form.getValues('icon')}
+            examples={form
+              .getValues('examples')
+              .map((item) => item.value)
+              .filter(Boolean)}
+          />
+        )}
       </DialogContent>
     </Dialog>
   )
