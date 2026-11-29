@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Camera, ImagePlus, Images, RotateCcw, Trash2 } from 'lucide-react'
-import Cropper, { type Area } from 'react-easy-crop'
+import Cropper, { type Area, type Size } from 'react-easy-crop'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import {
@@ -231,6 +231,10 @@ function CropDialog({
 }) {
   const [crop, setCrop] = useState({ x: 0, y: 0 })
   const [zoom, setZoom] = useState(1)
+  const [fitZoom, setFitZoom] = useState(1)
+  const mediaSize = useRef<Size | null>(null)
+  const frameSize = useRef<Size | null>(null)
+  const minZoom = Math.min(0.01, fitZoom)
   const [area, setArea] = useState<Area | null>(null)
   const [ready, setReady] = useState(false)
   const [pending, setPending] = useState(false)
@@ -248,16 +252,16 @@ function CropDialog({
       canvas.width = canvas.height = 256
       const ctx = canvas.getContext('2d')
       if (!ctx) throw new Error('当前浏览器无法处理图片')
+      // The crop can extend past the source. Draw the whole image at its preview
+      // position so the surrounding canvas stays transparent, including on small inputs.
+      const width = (canvas.width * 100) / area.width
+      const height = (canvas.height * 100) / area.height
       ctx.drawImage(
         image,
-        area.x,
-        area.y,
-        area.width,
-        area.height,
-        0,
-        0,
-        256,
-        256
+        (-area.x * width) / 100,
+        (-area.y * height) / 100,
+        width,
+        height
       )
       const blob = await new Promise<Blob>((resolve, reject) =>
         canvas.toBlob(
@@ -296,7 +300,7 @@ function CropDialog({
           </DialogDescription>
         </DialogHeader>
         <div
-          className='relative aspect-square w-full overflow-hidden rounded-md bg-muted'
+          className='relative mx-auto aspect-square w-full max-w-80 overflow-hidden rounded-md bg-muted'
           aria-busy={pending}
         >
           <Cropper
@@ -304,20 +308,46 @@ function CropDialog({
             crop={crop}
             zoom={zoom}
             aspect={1}
+            objectFit='cover'
             cropShape='round'
             showGrid={false}
+            minZoom={minZoom}
             maxZoom={3}
+            restrictPosition={zoom >= 1}
             zoomWithScroll={false}
-            onCropChange={setCrop}
+            setMediaSize={(size) => {
+              mediaSize.current = size
+            }}
+            setCropSize={(size) => {
+              frameSize.current = size
+            }}
+            onCropChange={(next) => {
+              const media = mediaSize.current
+              const frame = frameSize.current
+              if (zoom >= 1 || !media || !frame) return setCrop(next)
+              // On each axis the smaller of the image and frame can move inside the larger.
+              const maxX = Math.abs(media.width * zoom - frame.width) / 2
+              const maxY = Math.abs(media.height * zoom - frame.height) / 2
+              setCrop({
+                x: Math.max(-maxX, Math.min(maxX, next.x)),
+                y: Math.max(-maxY, Math.min(maxY, next.y)),
+              })
+            }}
             onZoomChange={setZoom}
-            onCropAreaChange={(_, pixels) => setArea(pixels)}
+            onCropAreaChange={(percentages) => setArea(percentages)}
             onMediaLoaded={(media) => {
               if (media.naturalWidth * media.naturalHeight > 16_000_000) {
                 setReady(false)
                 setError(
                   new Error('图片分辨率过大，请使用不超过 1600 万像素的图片')
                 )
-              } else setReady(true)
+              } else {
+                const { naturalWidth: w, naturalHeight: h } = media
+                // All four corners fit in the circular avatar when the image diagonal fits.
+                const fit = (0.96 * Math.min(w, h)) / Math.hypot(w, h)
+                setFitZoom(fit)
+                setReady(true)
+              }
             }}
             mediaProps={{
               onError: () => {
@@ -344,20 +374,33 @@ function CropDialog({
           />
         </div>
         <div className='flex flex-col gap-3'>
-          <div className='flex justify-between'>
+          <div className='flex items-center justify-between gap-2'>
             <Label htmlFor={zoomId}>缩放</Label>
-            <span className='text-sm text-muted-foreground'>
-              {Math.round(zoom * 100)}%
+            <Button
+              type='button'
+              size='sm'
+              variant='ghost'
+              className='ms-auto'
+              disabled={pending || !ready}
+              onClick={() => {
+                setCrop({ x: 0, y: 0 })
+                setZoom(fitZoom)
+              }}
+            >
+              完整放入
+            </Button>
+            <span className='text-sm text-muted-foreground tabular-nums'>
+              {zoom < 0.01 ? '<1' : Math.round(zoom * 100)}%
             </span>
           </div>
           <Slider
             id={zoomId}
             thumbLabel='缩放'
-            value={[zoom]}
-            onValueChange={([v]) => setZoom(v)}
-            min={1}
-            max={3}
-            step={0.05}
+            value={[zoom * 100]}
+            onValueChange={([percent]) => setZoom(percent / 100)}
+            min={minZoom * 100}
+            max={300}
+            step={1}
             disabled={pending || !ready}
           />
         </div>

@@ -79,6 +79,80 @@ describe('共享头像编辑器', () => {
       .element(page.getByRole('button', { name: '编辑头像', exact: true }))
       .toHaveFocus()
   })
+  it.each(['横图', '竖图'])(
+    '%s 可以缩到 100%% 以下并完整放入圆框，导出保留两端和透明留白',
+    async (orientation) => {
+      const horizontal = orientation === '横图'
+      const art = document.createElement('canvas')
+      art.width = horizontal ? 800 : 160
+      art.height = horizontal ? 160 : 800
+      const paint = art.getContext('2d')!
+      paint.fillStyle = 'red'
+      paint.fillRect(0, 0, art.width, art.height)
+      paint.fillStyle = 'blue'
+      paint.fillRect(
+        horizontal ? 400 : 0,
+        horizontal ? 0 : 400,
+        art.width,
+        art.height
+      )
+      const blob = await new Promise<Blob>((resolve) =>
+        art.toBlob((b) => resolve(b!), 'image/png')
+      )
+      const onChange = vi.fn<(file: File | null) => void>()
+      const page = await render(
+        <AvatarEditor fallback='用户' onChange={onChange} />
+      )
+      await userEvent.upload(
+        page.getByLabelText('选择头像'),
+        new File([blob], 'logo.png', { type: 'image/png' })
+      )
+      const fit = page.getByRole('button', { name: '完整放入' })
+      await expect.element(fit).toBeEnabled()
+      const slider = page.getByRole('slider', { name: '缩放' })
+      slider.element().focus()
+      await userEvent.keyboard('{ArrowLeft}')
+      await expect.element(page.getByText('99%')).toBeVisible()
+      await userEvent.click(fit)
+      await expect.element(page.getByText('19%')).toBeVisible()
+      const frame = page
+        .getByLabelText('图片裁剪区域')
+        .element()
+        .getBoundingClientRect()
+      const image = page
+        .getByRole('dialog')
+        .element()
+        .querySelector('img')!
+        .getBoundingClientRect()
+      expect(Math.hypot(image.width, image.height)).toBeLessThanOrEqual(
+        frame.width
+      )
+      expect(
+        Math.abs(image.left + image.width / 2 - frame.left - frame.width / 2)
+      ).toBeLessThan(1)
+      expect(
+        Math.abs(image.top + image.height / 2 - frame.top - frame.height / 2)
+      ).toBeLessThan(1)
+      await userEvent.click(page.getByRole('button', { name: '应用裁剪' }))
+      await expect.poll(() => onChange.mock.calls.length).toBe(1)
+      const saved = await createImageBitmap(onChange.mock.calls[0][0]!)
+      art.width = art.height = 256
+      paint.drawImage(saved, 0, 0)
+      saved.close()
+      const pixel = (along: number, across: number) =>
+        paint.getImageData(
+          horizontal ? along : across,
+          horizontal ? across : along,
+          1,
+          1
+        ).data
+      // Both colored ends, near the circle boundary, survive in the saved artwork.
+      expect(pixel(15, 108)[0]).toBeGreaterThan(230)
+      expect(pixel(240, 148)[2]).toBeGreaterThan(230)
+      expect(pixel(128, 60)[3]).toBe(0)
+      expect(pixel(4, 128)[3]).toBe(0)
+    }
+  )
   it('已有头像先打开操作菜单，移除失败可重试，处理中防止关闭和重复操作', async () => {
     let fail!: (reason: Error) => void
     const onChange = vi
