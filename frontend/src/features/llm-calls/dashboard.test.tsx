@@ -181,7 +181,15 @@ const overview: Schema['OrganizationOverview'] = {
   mcp_checked: 1,
   mcp_failed: 1,
   mcp_unchecked: 1,
-  activities: [],
+  activities: [
+    {
+      at: data.summary.range.as_of,
+      actor: '管理员',
+      action: 'quota.policy.update',
+      target: '研发额度',
+      target_id: model,
+    },
+  ],
   experts: { total: 3, enabled: 2 },
   experts_with_changes: 1,
   workbenches: { total: 2, enabled: 1 },
@@ -464,11 +472,11 @@ it('administrator overview exposes scoped resources and recent24h trend', async 
     .element(page.getByRole('link', { name: /工作台.*1 个已发布/ }))
     .toBeVisible()
   await expect
-    .element(page.getByRole('link', { name: '查看调用' }))
-    .toHaveAttribute(
-      'href',
-      expect.stringContaining('settlement_status=review')
-    )
+    .element(page.getByRole('heading', { name: '需要处理' }))
+    .not.toBeInTheDocument()
+  await expect
+    .element(page.getByRole('heading', { name: '最近重要变更' }))
+    .not.toBeInTheDocument()
   await page.screenshot({ path: '__screenshots__/actvero-overview-admin.png' })
 })
 it('member overview requests only personal APIs and handles missing quota', async () => {

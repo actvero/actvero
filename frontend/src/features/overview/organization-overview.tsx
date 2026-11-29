@@ -1,11 +1,10 @@
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import {
   ArrowUpRight,
   BookOpen,
   Bot,
-  CircleAlert,
   Coins,
   Hash,
   LayoutTemplate,
@@ -16,12 +15,11 @@ import {
   Users,
   type LucideIcon,
 } from 'lucide-react'
-import { api, ApiError, dateTime, type Schema } from '@/lib/api'
+import { api, ApiError, type Schema } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { PageShell } from '@/components/layout/page-shell'
 import { LoadingState, RequestError } from '@/components/request-state'
-import { auditActions } from '@/features/audit/actions'
 import { useOrganization } from '@/features/auth/session'
 import { TrendChart } from '@/features/llm-calls/dashboard-charts'
 import { readCallSearch } from '@/features/llm-calls/search'
@@ -129,128 +127,6 @@ function Summary({
   )
 }
 
-function AttentionRow({
-  title,
-  detail,
-  children,
-}: {
-  title: string
-  detail: string
-  children: ReactNode
-}) {
-  return (
-    <li className='flex flex-wrap items-center justify-between gap-2 px-4 py-2'>
-      <div className='min-w-0 text-sm'>
-        <span className='font-medium'>{title}</span>
-        <span className='ms-2 break-words text-muted-foreground'>{detail}</span>
-      </div>
-      <div className='ms-auto flex flex-wrap gap-1'>{children}</div>
-    </li>
-  )
-}
-
-function Attention({ snapshot }: { snapshot: Snapshot }) {
-  const {
-    expert_attention: expert,
-    knowledge_attention: knowledge,
-    mcp_attention: mcp,
-    review_calls: review,
-  } = snapshot
-  if (!expert && !knowledge && !mcp && !review) return null
-  return (
-    <section
-      aria-labelledby='overview-attention'
-      className='overflow-hidden rounded-xl border'
-    >
-      <div className='flex items-center gap-2 border-b bg-warning/5 px-4 py-2.5'>
-        <Icon icon={CircleAlert} tone='warning' />
-        <h2 id='overview-attention' className='text-base font-semibold'>
-          需要处理
-        </h2>
-      </div>
-      <ul className='divide-y'>
-        {expert && (
-          <AttentionRow
-            title={`${number(expert.count)} 个已发布专家有依赖问题`}
-            detail={expert.name}
-          >
-            {expert.count > 1 && (
-              <Button asChild variant='ghost' size='sm'>
-                <Link to='/experts'>查看列表</Link>
-              </Button>
-            )}
-            <Button asChild variant='outline' size='sm'>
-              <Link
-                to='/experts/$expertId'
-                params={{ expertId: expert.resource_id }}
-              >
-                检查专家
-              </Link>
-            </Button>
-          </AttentionRow>
-        )}
-        {knowledge && (
-          <AttentionRow
-            title={`${number(knowledge.count)} 份文档处理需要关注`}
-            detail={knowledge.name}
-          >
-            {knowledge.count > 1 && (
-              <Button asChild variant='ghost' size='sm'>
-                <Link to='/knowledge' search={{}}>
-                  知识库列表
-                </Link>
-              </Button>
-            )}
-            <Button asChild variant='outline' size='sm'>
-              <Link
-                to='/knowledge'
-                search={{ base: knowledge.resource_id, tab: 'queue' }}
-              >
-                查看队列
-              </Link>
-            </Button>
-          </AttentionRow>
-        )}
-        {mcp && (
-          <AttentionRow
-            title={`${number(mcp.count)} 个 MCP 服务连接异常`}
-            detail={mcp.name}
-          >
-            {mcp.count > 1 && (
-              <Button asChild variant='ghost' size='sm'>
-                <Link to='/mcp'>查看列表</Link>
-              </Button>
-            )}
-            <Button asChild variant='outline' size='sm'>
-              <Link to='/mcp' search={{ service: mcp.resource_id }}>
-                检查服务
-              </Link>
-            </Button>
-          </AttentionRow>
-        )}
-        {review > 0 && (
-          <AttentionRow
-            title={`${number(review)} 笔模型调用待核对`}
-            detail='计量与结算'
-          >
-            <Button asChild variant='outline' size='sm'>
-              <Link
-                to='/llm-calls'
-                search={readCallSearch({
-                  source: 'all',
-                  settlement_status: 'review',
-                })}
-              >
-                查看调用
-              </Link>
-            </Button>
-          </AttentionRow>
-        )}
-      </ul>
-    </section>
-  )
-}
-
 function Resources({ snapshot }: { snapshot: Snapshot }) {
   const { experts, models, skills, mcp, knowledge, workbenches } = snapshot
   const entries = [
@@ -336,49 +212,6 @@ function Resources({ snapshot }: { snapshot: Snapshot }) {
   )
 }
 
-function RecentChanges({ activities }: { activities: Snapshot['activities'] }) {
-  return (
-    <section
-      aria-labelledby='overview-changes'
-      className='min-w-0 overflow-hidden rounded-xl border bg-card'
-    >
-      <div className='flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2.5'>
-        <h2 id='overview-changes' className='text-base font-semibold'>
-          最近重要变更
-        </h2>
-        <Button asChild variant='ghost' size='sm'>
-          <Link to='/audit'>
-            操作记录 <ArrowUpRight />
-          </Link>
-        </Button>
-      </div>
-      {activities.length ? (
-        <ul className='divide-y'>
-          {activities.map((item, index) => (
-            <li key={`${item.at}/${item.action}/${item.target_id}/${index}`}>
-              <Link
-                to='/audit'
-                search={{ target: item.target_id, action: item.action }}
-                className='block px-4 py-2.5 text-sm hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring'
-              >
-                <span className='block font-medium break-words'>
-                  {auditActions[item.action] ?? item.action} · {item.target}
-                </span>
-                <span className='block text-xs break-words text-muted-foreground'>
-                  {item.actor} ·{' '}
-                  <time dateTime={item.at}>{dateTime(item.at)}</time>
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className='px-4 py-5 text-sm text-muted-foreground'>暂无重要变更</p>
-      )}
-    </section>
-  )
-}
-
 export function OrganizationOverview() {
   const { organization, user } = useOrganization()
   const [asOf, setAsOf] = useState(Date.now)
@@ -447,35 +280,27 @@ export function OrganizationOverview() {
               retry={() => void query.refetch()}
             />
           ) : snapshot ? (
-            <>
-              <Attention snapshot={snapshot} />
-              <Resources snapshot={snapshot} />
-            </>
+            <Resources snapshot={snapshot} />
           ) : (
             <LoadingState />
           )}
-          <div className='grid min-w-0 items-start gap-4 @4xl/content:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]'>
-            {usage.isError ? (
-              <RequestError
-                error={usage.error}
-                retry={() => void usage.refetch()}
-              />
-            ) : usage.data ? (
-              <TrendChart
-                title='近24小时调用趋势'
-                timeline={usage.data.timeline}
-                metric='calls'
-                chart='area'
-                zone={zone}
-                compact
-              />
-            ) : (
-              <LoadingState />
-            )}
-            {snapshot && !query.isError && (
-              <RecentChanges activities={snapshot.activities} />
-            )}
-          </div>
+          {usage.isError ? (
+            <RequestError
+              error={usage.error}
+              retry={() => void usage.refetch()}
+            />
+          ) : usage.data ? (
+            <TrendChart
+              title='近24小时调用趋势'
+              timeline={usage.data.timeline}
+              metric='calls'
+              chart='area'
+              zone={zone}
+              compact
+            />
+          ) : (
+            <LoadingState />
+          )}
         </>
       )}
     </PageShell>
