@@ -16,48 +16,51 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { useTranslation } from 'react-i18next'
-
 import { StaticDataTable } from '@newapi/components/data-table'
 import { EmptyState } from '@newapi/components/empty-state'
 import { GroupBadge } from '@newapi/components/group-badge'
 import { StatusBadge } from '@newapi/components/status-badge'
-
+import { useTranslation } from 'react-i18next'
 import type { Model } from '../types'
 import { ModelSquareStatus } from './model-square-status'
 
-export function ModelConnections(props: { model: Model }) {
+export function ModelConnections(props: {
+  model: Model
+  showChannels?: boolean
+}) {
   const { t } = useTranslation()
   return (
     <div className='min-h-0 flex-1 space-y-6 overflow-auto p-4'>
-      <p className='text-muted-foreground text-sm'>
+      <p className='text-sm text-muted-foreground'>
         {t(
           'Channel availability and group access are derived from enabled channels. Importing metadata does not create a callable channel.'
         )}
       </p>
       <ModelSquareStatus model={props.model} detail />
-      <section className='space-y-3'>
-        <h3 className='font-medium'>{t('Bound Channels')}</h3>
-        {props.model.bound_channels?.length ? (
-          <StaticDataTable
-            data={props.model.bound_channels}
-            columns={[
-              {
-                id: 'name',
-                header: t('Channel'),
-                cell: (channel) => channel.name,
-              },
-              {
-                id: 'type',
-                header: t('Type'),
-                cell: (channel) => channel.type,
-              },
-            ]}
-          />
-        ) : (
-          <EmptyState title={t('No available channels')} />
-        )}
-      </section>
+      {props.showChannels !== false && (
+        <section className='space-y-3'>
+          <h3 className='font-medium'>{t('Bound Channels')}</h3>
+          {props.model.bound_channels?.length ? (
+            <StaticDataTable
+              data={props.model.bound_channels}
+              columns={[
+                {
+                  id: 'name',
+                  header: t('Channel'),
+                  cell: (channel) => channel.name,
+                },
+                {
+                  id: 'type',
+                  header: t('Type'),
+                  cell: (channel) => channel.type,
+                },
+              ]}
+            />
+          ) : (
+            <EmptyState title={t('No available channels')} />
+          )}
+        </section>
+      )}
       <section className='space-y-3'>
         <h3 className='font-medium'>{t('Enable Groups')}</h3>
         <div className='flex flex-wrap gap-2'>
@@ -65,7 +68,7 @@ export function ModelConnections(props: { model: Model }) {
             <GroupBadge key={group} group={group} />
           ))}
           {!props.model.enable_groups?.length && (
-            <span className='text-muted-foreground text-sm'>
+            <span className='text-sm text-muted-foreground'>
               {t('No enabled groups')}
             </span>
           )}
@@ -78,7 +81,7 @@ export function ModelConnections(props: { model: Model }) {
             <StatusBadge key={endpoint} variant='neutral' label={endpoint} />
           ))}
           {!props.model.supported_endpoints?.length && (
-            <span className='text-muted-foreground text-sm'>
+            <span className='text-sm text-muted-foreground'>
               {t('No endpoints inferred from channels')}
             </span>
           )}
@@ -97,4 +100,3 @@ export function ModelConnections(props: { model: Model }) {
     </div>
   )
 }
-

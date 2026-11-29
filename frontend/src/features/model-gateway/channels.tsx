@@ -31,7 +31,6 @@ import {
   ChannelPagination,
 } from './channel-list'
 import { initialChannelFilters } from './channel-list-state'
-import { GatewayLogsButton } from './logs'
 import { NativeLanguage } from './native-language'
 import { EditorDialog } from './shared'
 
@@ -142,13 +141,10 @@ function GatewayChannelsContent() {
         query.data && <Badge variant='secondary'>{query.data.total}</Badge>
       }
       action={
-        <div className='flex flex-wrap items-center gap-2'>
-          <GatewayLogsButton />
-          <Button onClick={() => setEditor('new')}>
-            <Plus data-icon='inline-start' />
-            添加渠道
-          </Button>
-        </div>
+        <Button onClick={() => setEditor('new')}>
+          <Plus data-icon='inline-start' />
+          添加渠道
+        </Button>
       }
     >
       <Tabs

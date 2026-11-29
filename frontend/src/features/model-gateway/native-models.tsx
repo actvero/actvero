@@ -25,6 +25,7 @@ import { LoadingState, RequestError } from '@/components/request-state'
 import { useOrganization } from '@/features/auth/session'
 import { useAccessColumns } from './access-columns'
 import type { GatewayState } from './api'
+import { ModelMappings } from './mappings'
 import { ModelParameters } from './model-parameters'
 import { bindNativeAdministrator } from './native-session'
 import { ModelPublication } from './publication'
@@ -90,12 +91,17 @@ export function NativeModelManagement() {
           onModelsVisible={onModelsVisible}
           renderParameters={(model, controls) => (
             <QueryClientProvider client={hostClient}>
-              <ModelParameters model={model.model_name} {...controls} />
+              <ModelParameters key={model} model={model} {...controls} />
+            </QueryClientProvider>
+          )}
+          renderMappings={(model, controls) => (
+            <QueryClientProvider client={hostClient}>
+              <ModelMappings key={model} model={model} {...controls} />
             </QueryClientProvider>
           )}
           renderAccess={(model, controls) => (
             <QueryClientProvider client={hostClient}>
-              <ModelPublication model={model.model_name} {...controls} />
+              <ModelPublication key={model} model={model} {...controls} />
             </QueryClientProvider>
           )}
         >

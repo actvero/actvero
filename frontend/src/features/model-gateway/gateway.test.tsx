@@ -415,7 +415,7 @@ it('creates independent metadata through the shared native model form without a 
   )
   await page.getByLabelText('调用 ID *', { exact: true }).fill('team-model')
   await page.getByLabelText('展示名称', { exact: true }).fill('团队通用模型')
-  await page.getByRole('button', { name: '保存资料', exact: true }).click()
+  await page.getByRole('button', { name: '保存模型', exact: true }).click()
   await expect.poll(() => writes.length).toBe(1)
   expect(writes[0].url).toBe('/api/models/')
   expect(writes[0].body.model_name).toBe('team-model')
@@ -526,7 +526,7 @@ it('saves an existing native model from the footer button with its loaded revisi
     .element(page.getByLabelText('说明信息', { exact: true }))
     .not.toBeInTheDocument()
   await page.getByLabelText('展示名称', { exact: true }).fill('通过底部保存')
-  await page.getByRole('button', { name: '保存资料', exact: true }).click()
+  await page.getByRole('button', { name: '保存模型', exact: true }).click()
   await expect.poll(() => writes.length).toBe(1)
   expect(writes[0].body).toMatchObject({
     id: 21,
@@ -559,7 +559,7 @@ it('edits and clears the member-facing name without changing the invocation ID',
     .element(page.getByLabelText('展示名称', { exact: true }))
     .toHaveValue(model.display_name)
   await page.getByLabelText('展示名称', { exact: true }).fill('团队快速模型')
-  await page.getByRole('button', { name: '保存资料', exact: true }).click()
+  await page.getByRole('button', { name: '保存模型', exact: true }).click()
   await expect.poll(() => writes.length).toBe(1)
   expect(writes[0].body).toMatchObject({
     model_name: model.model_name,
@@ -567,7 +567,7 @@ it('edits and clears the member-facing name without changing the invocation ID',
   })
   expect(nativeUpdateVersion).toBe(model.revision)
   await page.getByLabelText('展示名称', { exact: true }).fill('')
-  await page.getByRole('button', { name: '保存资料', exact: true }).click()
+  await page.getByRole('button', { name: '保存模型', exact: true }).click()
   await expect.poll(() => writes.length).toBe(2)
   expect(writes[1].body).toMatchObject({
     model_name: model.model_name,
@@ -627,15 +627,23 @@ it('edits through the native form and preserves provider settings without resubm
     .not.toBeInTheDocument()
   expect(writes).toHaveLength(1)
 })
-it('keeps organization access in the host session outside the native query cache', async () => {
+it('stages metadata, reference pricing, mapping and access across tabs and retries one save', async () => {
   await page.viewport(1280, 900)
   let parameters = { version: 2, context_window: 32000 }
   let pricingFailed = false
+  let metadataFailed = false
   await show(
     <NativeLanguage>
       <NativeModelManagement />
     </NativeLanguage>,
     (url, method, body) => {
+      if (url === '/api/models/' && method === 'PUT') {
+        if (!metadataFailed) {
+          metadataFailed = true
+          throw new Error('资料暂时无法写入')
+        }
+        return { id: 21, ...body }
+      }
       if (url === '/api/models/')
         return {
           items: [
@@ -662,6 +670,13 @@ it('keeps organization access in the host session outside the native query cache
           updated_time: 100,
           revision: 'a'.repeat(64),
         }
+      if (url.includes('/mappings?model_name=policy-model'))
+        return {
+          data: [
+            { channel: c, associated: false, upstream_id: 'policy-model' },
+          ],
+        }
+      if (url.endsWith('/mappings') && method === 'PUT') return { data: c }
       if (url.includes('/publication?model=policy-model'))
         return {
           data: {
@@ -789,7 +804,7 @@ it('keeps organization access in the host session outside the native query cache
     .toHaveTextContent(/未提供.*留空/)
   await page.getByRole('button', { name: '填入空白', exact: true }).click()
   await expect
-    .element(page.getByText('已应用远程报价，请核对后保存定价。'))
+    .element(page.getByText('已填入远程报价，保存模型后生效。'))
     .not.toBeInTheDocument()
   await expect
     .element(
@@ -827,37 +842,46 @@ it('keeps organization access in the host session outside the native query cache
   await page.getByRole('button', { name: /公共模型.*供应商 B/ }).click()
   await page.getByRole('button', { name: '覆盖已有值', exact: true }).click()
   await expect
-    .element(page.getByText(/模型参数已保存，定价保存失败/))
-    .toBeVisible()
-  const parameterUrl = '/api/v1/model-gateway/parameters?model=policy-model'
-  expect(writes.find(({ url }) => url === parameterUrl)?.body).toMatchObject({
-    version: 2,
-    context_window: 128000,
-    max_output: 8000,
-  })
-  await page.getByRole('button', { name: '覆盖已有值', exact: true }).click()
-  await expect
     .element(page.getByRole('heading', { name: 'Models.dev 模型资料' }))
     .not.toBeInTheDocument()
+  await page.getByRole('tab', { name: '渠道与分组' }).click()
+  await page.getByRole('checkbox', { name: c.name, exact: true }).click()
+  await page
+    .getByRole('textbox', { name: c.name + '上游模型 ID' })
+    .fill('upstream-model')
+  expect(writes).toHaveLength(0)
+  await page.getByRole('button', { name: '保存模型', exact: true }).click()
+  await expect.element(page.getByText(/报价暂时无法写入/)).toBeVisible()
+  expect(
+    writes.filter(
+      ({ url }) => url.endsWith('/models/') || url.endsWith('/mappings')
+    )
+  ).toHaveLength(0)
+  await page.getByRole('button', { name: '保存模型', exact: true }).click()
   await expect
-    .element(page.getByRole('tab', { name: '使用设置', exact: true }))
-    .toHaveAttribute('aria-selected', 'true')
-  await expect
-    .element(page.getByRole('radio', { name: '全体成员', exact: true }))
-    .toBeChecked()
-  await page.getByRole('button', { name: '保存为未开放', exact: true }).click()
-  await expect
-    .poll(() => writes.find(({ url }) => url.endsWith('/publication'))?.body)
+    .poll(() => writes.find(({ url }) => url === '/api/models/')?.body)
     .toMatchObject({
-      version: 3,
-      audience: 'organization',
-      context_window: 128000,
+      actvero_parameters: {
+        version: 2,
+        context_window: 128000,
+        max_output: 8000,
+      },
+      actvero_publication: { version: 2, audience: 'organization' },
     })
-  await page.getByRole('tab', { name: '模型资料', exact: true }).click()
+  expect(
+    writes.filter(({ url }) => url.endsWith('/mappings')).map((w) => w.body)
+  ).toMatchObject([
+    { channel_id: c.id, upstream_id: 'upstream-model', remove: false },
+  ])
   await expect
-    .element(page.getByLabelText('上下文上限（Token）', { exact: true }))
-    .toHaveValue('128000')
-  expect(writes.filter(({ url }) => url === parameterUrl)).toHaveLength(1)
+    .element(page.getByText(/已保存定价、渠道.*资料暂时无法写入/))
+    .toBeVisible()
+  await page.getByRole('button', { name: '保存模型', exact: true }).click()
+  await expect
+    .element(page.getByRole('button', { name: '保存模型', exact: true }))
+    .not.toBeInTheDocument()
+  expect(writes.filter(({ url }) => url.endsWith('/mappings'))).toHaveLength(1)
+  expect(writes.filter(({ url }) => url === '/api/models/')).toHaveLength(2)
   const priceWrites = writes.filter(
     ({ url }) => url === '/api/option/model_pricing'
   )

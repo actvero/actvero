@@ -34,6 +34,7 @@ export function ModelsDialogs() {
     descriptionData,
     setDescriptionData,
     renderAccess,
+    renderMappings,
     renderParameters,
   } = useModels()
 
@@ -59,6 +60,7 @@ export function ModelsDialogs() {
               : 'metadata'
         }
         renderAccess={renderAccess}
+        renderMappings={renderMappings}
         renderParameters={renderParameters}
         onOpenChange={(v) => !v && setOpen(null)}
         currentRow={currentRow}

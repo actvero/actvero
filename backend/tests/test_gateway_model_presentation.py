@@ -169,3 +169,53 @@ async def test_metadata_without_an_override_does_not_require_a_publishable_id(en
     assert native.await_args.kwargs["payload"] == {"model_name": "metadata*only"}
     async with env.sessions() as db:
         assert await db.scalar(select(CatalogModel)) is None
+
+
+async def test_model_edit_applies_name_parameters_and_access_with_original_versions(
+    env, monkeypatch
+):
+    admin, access, _, _, previous = await setup(env, monkeypatch)
+    row = model(model_name="team")
+    fail_write = True
+    forwarded = []
+
+    async def native(request, tenant, method, path, **kwargs):
+        if path == "/api/models/21":
+            return deepcopy(row)
+        if path == "/api/models/" and method == "PUT":
+            forwarded.append(kwargs["payload"])
+            if fail_write:
+                raise HTTPException(502, "网关写入失败")
+            return deepcopy(row)
+        return await previous(request, tenant, method, path, **kwargs)
+
+    monkeypatch.setattr(client, "call", native)
+    path = BASE + "/api/models/"
+    publication_url = "/api/v1/model-gateway/publication?model=team"
+    parameters_url = "/api/v1/model-gateway/parameters?include_reference=false&model=team"
+    headers = {"If-Match": (await admin.api.get(path + "21")).json()["data"]["revision"]}
+    body = {
+        "id": 21,
+        "model_name": "team",
+        "name_rule": 0,
+        "display_name": "团队模型",
+        "actvero_parameters": {"version": 0, "context_window": 8192, "max_output": 512},
+        "actvero_publication": access | {"enabled": False},
+    }
+    stale = body | {"actvero_publication": access | {"version": 1}}
+    assert (await admin.api.put(path, json=stale, headers=headers)).status_code == 409
+    assert not forwarded
+    assert (await admin.api.put(path, json=body, headers=headers)).status_code == 502
+    assert (await admin.api.get(publication_url)).json()["data"]["version"] == 0
+    assert (await admin.api.get(parameters_url)).json()["data"]["version"] == 0
+    fail_write = False
+    result = await admin.api.put(path, json=body, headers=headers)
+    assert result.status_code == 200, result.text
+    assert forwarded[-1] == {"id": 21, "model_name": "team", "name_rule": 0}
+    saved = (await admin.api.get(publication_url)).json()["data"]
+    assert (saved["name"], saved["context_window"], saved["audience"]) == (
+        "团队模型",
+        8192,
+        "organization",
+    )
+    assert (await admin.api.get(parameters_url)).json()["data"]["version"] == 1

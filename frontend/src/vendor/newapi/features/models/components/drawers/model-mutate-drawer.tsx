@@ -16,7 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -63,7 +63,10 @@ import {
   invalidateModelPricing,
   saveModelPricing,
 } from '@newapi/features/model-pricing/api'
-import { ModelPricingPanel } from '@newapi/features/model-pricing/model-pricing-panel'
+import {
+  ModelPricingPanel,
+  type PricingDraftHandle,
+} from '@newapi/features/model-pricing/model-pricing-panel'
 import {
   requireServerSuccess,
   createServerError,
@@ -73,6 +76,14 @@ import { ChevronLeft, Download } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Field, FieldLabel } from '@/components/ui/field'
+import type {
+  MappingControls,
+  MappingDraftHandle,
+} from '@/features/model-gateway/mappings'
+import type {
+  AccessControls,
+  AccessDraftHandle,
+} from '@/features/model-gateway/publication'
 import type { ReferencePricingDraft } from '@/features/model-gateway/reference-pricing'
 import { createModel, updateModel, getModel, getVendors } from '../../api'
 import { getNameRuleOptions, ENDPOINT_TEMPLATES } from '../../constants'
@@ -98,7 +109,6 @@ export type ModelParameterControls = {
   restoreReferenceFocus: () => void
   pricingDirty: boolean
   onReferencePricing?: (draft: ReferencePricingDraft) => void
-  onReferenceOverwritePricing?: (draft: ReferencePricingDraft) => Promise<void>
 }
 
 export function ModelMutateDrawer(props: {
@@ -107,32 +117,22 @@ export function ModelMutateDrawer(props: {
   currentRow?: Model | null
   initialSection?: 'metadata' | 'pricing' | 'access'
   renderParameters?: (
-    model: Model,
+    model: string,
     controls: ModelParameterControls
   ) => ReactNode
-  renderAccess?: (
-    model: Model,
-    controls: {
-      section: 'parameters' | 'access'
-      onParameters: () => void
-      onPricing: () => void
-      onDirtyChange: (dirty: boolean) => void
-      onSavingChange: (saving: boolean) => void
-    }
-  ) => ReactNode
+  renderAccess?: (model: string, controls: AccessControls) => ReactNode
+  renderMappings?: (model: string, controls: MappingControls) => ReactNode
 }) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
-  const [createdModel, setCreatedModel] = useState<{
-    source: Model | null | undefined
-    model: Model
-  } | null>(null)
-  const currentRow =
-    createdModel && createdModel.source === props.currentRow
-      ? createdModel.model
-      : props.currentRow
+  const formId = useId()
+  const currentRow = props.currentRow
   const isEditing = Boolean(currentRow?.id)
-  const hasModelName = Boolean(currentRow?.model_name)
+  const priceEditor = useRef<PricingDraftHandle>(null)
+  const accessEditor = useRef<AccessDraftHandle>(null)
+  const mappingsEditor = useRef<MappingDraftHandle>(null)
+  const [mappingsDirty, setMappingsDirty] = useState(false)
+  const [mappingsVisited, setMappingsVisited] = useState(false)
   const [section, setSection] = useState<string>(
     props.initialSection ?? 'metadata'
   )
@@ -152,7 +152,6 @@ export function ModelMutateDrawer(props: {
     useState<ReferencePricingDraft>()
   const referenceButton = useRef<HTMLButtonElement>(null)
   const [accessDirty, setAccessDirty] = useState(false)
-  const [accessSaving, setAccessSaving] = useState(false)
   const [accessVisited, setAccessVisited] = useState(
     props.initialSection === 'access'
   )
@@ -188,7 +187,20 @@ export function ModelMutateDrawer(props: {
     },
     enabled: props.open && isEditing,
   })
+  const modelName = form.watch('model_name')
+  const nameRule = form.watch('name_rule')
   const savedModel = modelQuery.data ?? currentRow
+  const targetName = currentRow?.model_name || modelName.trim()
+  const targetRule = currentRow?.name_rule ?? nameRule
+  const hasModelName = !!targetName
+  const metadataDirty = form.formState.isDirty
+  const scopedDirty = !!(
+    pricingDirty ||
+    referencePricing ||
+    mappingsDirty ||
+    accessDirty ||
+    parameterState?.dirty
+  )
 
   useEffect(() => {
     if (!props.open) return
@@ -200,7 +212,8 @@ export function ModelMutateDrawer(props: {
     setReferenceOpen(false)
     setReferencePricing(undefined)
     setAccessDirty(false)
-    setAccessSaving(false)
+    setMappingsDirty(false)
+    setMappingsVisited(false)
     setAccessVisited(props.initialSection === 'access')
     setPendingPricingName(null)
     setCloseConfirm(false)
@@ -214,7 +227,6 @@ export function ModelMutateDrawer(props: {
   useEffect(() => {
     if (!props.open) {
       form.reset(MODEL_FORM_DEFAULT_VALUES)
-      setCreatedModel(null)
       loadedKey.current = ''
       loadedRevision.current = undefined
       return
@@ -240,68 +252,98 @@ export function ModelMutateDrawer(props: {
     meta: { errorToast: false },
     onMutate: () => form.clearErrors('root.server'),
     mutationFn: async (values: ModelFormValues) => {
-      if (
-        (accessDirty || accessSaving) &&
-        values.display_name !== (savedModel?.display_name ?? '')
-      ) {
-        throw new Error('请先保存或放弃使用设置的修改，再修改展示名称。')
-      }
-      if (
-        (pricingDirty || accessDirty || accessSaving) &&
-        values.model_name !== currentRow?.model_name
-      ) {
-        throw new Error(
-          accessDirty || accessSaving
-            ? '请先保存或放弃使用设置的修改，再修改模型名称。'
-            : t('Save or discard pricing changes before renaming metadata.')
+      const completed: string[] = []
+      let active = 'metadata'
+      try {
+        if (
+          currentRow &&
+          scopedDirty &&
+          (values.model_name !== currentRow.model_name ||
+            values.name_rule !== currentRow.name_rule)
         )
-      }
-      if (parameterState?.dirty && !parameterState.valid)
-        throw new Error('请核对模型能力参数')
-      const payload = {
-        ...transformFormDataToModelPayload(values),
-        ...(parameterState?.dirty
-          ? { actvero_parameters: parameterState.draft }
-          : {}),
-      }
-      const response = currentRow?.id
-        ? await updateModel(
-            { ...payload, id: currentRow.id },
-            loadedRevision.current
+          throw new Error(
+            '调用 ID 或匹配规则变更后，原模型的定价、渠道和使用设置仍属于原模型。请分别编辑。'
           )
-        : await createModel(payload)
-      if (!response.success) {
-        throw createServerError(response, t('Operation failed'))
-      }
-      return response
-    },
-    onSuccess: async (response) => {
-      setParameterState(undefined)
-      form.reset(form.getValues())
-      loadedRevision.current = response.data?.revision
-      if (response.data?.id) {
-        if (!currentRow?.id) {
-          setCreatedModel({ source: props.currentRow, model: response.data })
+        if (parameterState?.dirty && !parameterState.valid)
+          throw new Error('请核对模型能力参数。')
+        const metadata =
+          metadataDirty ||
+          parameterState?.dirty ||
+          !currentRow?.model_name ||
+          (!isEditing && !scopedDirty)
+        active = 'access'
+        const access = accessDirty
+          ? await accessEditor.current?.read()
+          : undefined
+        if (accessDirty && !access)
+          throw new Error('请等使用设置加载完成后重试。')
+        active = 'connections'
+        const mappings = mappingsEditor.current?.read() ?? []
+        if (mappingsDirty && !mappings.length)
+          throw new Error('请重新核对渠道映射。')
+        active = 'pricing'
+        const price =
+          pricingDirty || referencePricing
+            ? await priceEditor.current?.read()
+            : undefined
+        if ((pricingDirty || referencePricing) && !price)
+          throw new Error('请等定价加载完成后重试。')
+
+        if (price) {
+          await saveModelPricing([price])
+          completed.push('定价')
+          setReferencePricing(undefined)
+          setPricingDirty(false)
+          setPricingRevision((revision) => revision + 1)
+          await invalidateModelPricing(queryClient)
         }
-        queryClient.setQueryData(
-          modelsQueryKeys.detail(response.data.id),
-          response.data
+        active = 'connections'
+        for (const mapping of mappings) {
+          await mapping.save()
+          completed.push('渠道“' + mapping.name + '”')
+        }
+        if (metadata) {
+          active = 'metadata'
+          const payload = {
+            ...transformFormDataToModelPayload(values),
+            ...(parameterState?.dirty
+              ? { actvero_parameters: parameterState.draft }
+              : {}),
+            ...(access ? { actvero_publication: access } : {}),
+          }
+          const response = currentRow?.id
+            ? await updateModel(
+                { ...payload, id: currentRow.id },
+                loadedRevision.current
+              )
+            : await createModel(payload)
+          if (!response.success)
+            throw createServerError(response, t('Operation failed'))
+        } else if (access) {
+          active = 'access'
+          await accessEditor.current!.save(access)
+        }
+      } catch (error) {
+        setSection(active)
+        const reason = getServerErrorMessage(error, t('Operation failed'))
+        throw new Error(
+          (completed.length
+            ? '已保存' + completed.join('、') + '。其余修改仍在草稿中。'
+            : '') + reason
         )
       }
+    },
+    onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: modelsQueryKeys.all }),
         queryClient.invalidateQueries({ queryKey: ['pricing'] }),
         queryClient.invalidateQueries({ queryKey: vendorsQueryKeys.all }),
       ])
-      toast.success(t('Model metadata saved'))
-      if (!pricingDirty && !referencePricing && !accessDirty && !accessSaving)
-        props.onOpenChange(false)
+      toast.success('模型已保存')
+      props.onOpenChange(false)
     },
-    onError: (error) => {
-      form.setError('root.server', {
-        message: getServerErrorMessage(error, t('Operation failed')),
-      })
-    },
+    onError: (error) =>
+      form.setError('root.server', { message: error.message }),
   })
   const isSubmitting = save.isPending
   const handleFillEndpointTemplate = (key: string) => {
@@ -312,16 +354,16 @@ export function ModelMutateDrawer(props: {
       })
     }
   }
-  const metadataDirty = form.formState.isDirty
   const close = (open: boolean) => {
-    if (!open && (isSubmitting || accessSaving)) return
+    if (!open && isSubmitting) return
     if (
       !open &&
       (metadataDirty ||
         parameterState?.dirty ||
         pricingDirty ||
         referencePricing ||
-        accessDirty)
+        accessDirty ||
+        mappingsDirty)
     ) {
       setCloseConfirm(true)
       return
@@ -344,7 +386,7 @@ export function ModelMutateDrawer(props: {
                   variant='ghost'
                   className='max-w-full justify-start'
                   onClick={() => close(false)}
-                  disabled={isSubmitting || accessSaving}
+                  disabled={isSubmitting}
                 >
                   <ChevronLeft data-icon='inline-start' />
                   <span className='truncate'>
@@ -366,22 +408,14 @@ export function ModelMutateDrawer(props: {
                     size='sm'
                     className='shrink-0'
                     onClick={() => setReferenceOpen(true)}
-                    disabled={!parameterState || isSubmitting || accessSaving}
+                    disabled={!parameterState || isSubmitting}
                   >
                     <Download data-icon='inline-start' />
                     从远程拉取
                   </Button>
                 )}
             </div>
-            <SheetDescription
-              className={props.renderAccess ? 'sr-only' : undefined}
-            >
-              {props.renderAccess
-                ? '模型配置'
-                : t(
-                    'Manage metadata, pricing, and channel connections. Each section saves separately.'
-                  )}
-            </SheetDescription>
+            <SheetDescription className='sr-only'>模型配置</SheetDescription>
           </SheetHeader>
           <Tabs
             value={section}
@@ -389,6 +423,7 @@ export function ModelMutateDrawer(props: {
               setSection(value)
               if (value === 'pricing') setPricingVisited(true)
               if (value === 'access') setAccessVisited(true)
+              if (value === 'connections') setMappingsVisited(true)
             }}
             className='shrink-0 px-4'
           >
@@ -422,7 +457,7 @@ export function ModelMutateDrawer(props: {
               {props.renderAccess && (
                 <TabsTrigger
                   value='access'
-                  disabled={!hasModelName || currentRow?.name_rule !== 0}
+                  disabled={!hasModelName || targetRule !== 0}
                   className='h-auto min-w-0 whitespace-normal'
                 >
                   使用设置
@@ -430,31 +465,37 @@ export function ModelMutateDrawer(props: {
               )}
             </TabsList>
           </Tabs>
-          {props.open && accessVisited && currentRow && props.renderAccess && (
-            <div
-              className={
-                section === 'access'
-                  ? 'flex min-h-0 flex-1 flex-col overflow-y-auto px-4'
-                  : 'hidden'
-              }
-            >
-              {props.renderAccess(currentRow, {
-                section: 'access',
-                onParameters: () => {
-                  setSection('metadata')
-                  setAccessVisited(true)
-                },
-                onPricing: () => {
-                  setSection('pricing')
-                  setPricingVisited(true)
-                },
-                onDirtyChange: setAccessDirty,
-                onSavingChange: setAccessSaving,
-              })}
-            </div>
-          )}
+          {props.open &&
+            accessVisited &&
+            targetName &&
+            targetRule === 0 &&
+            props.renderAccess && (
+              <div
+                inert={isSubmitting}
+                className={
+                  section === 'access'
+                    ? 'flex min-h-0 flex-1 flex-col overflow-y-auto px-4'
+                    : 'hidden'
+                }
+              >
+                {props.renderAccess(targetName, {
+                  section: 'access',
+                  onParameters: () => {
+                    setSection('metadata')
+                    setAccessVisited(true)
+                  },
+                  onPricing: () => {
+                    setSection('pricing')
+                    setPricingVisited(true)
+                  },
+                  onDirtyChange: setAccessDirty,
+                  draftRef: accessEditor,
+                })}
+              </div>
+            )}
           {props.open && (
             <div
+              inert={isSubmitting}
               className={
                 section === 'metadata'
                   ? 'flex min-h-0 flex-1 flex-col'
@@ -471,9 +512,10 @@ export function ModelMutateDrawer(props: {
               {!modelQuery.isError && !(isEditing && modelQuery.isPending) && (
                 <Form {...form}>
                   <form
-                    id='model-form'
-                    onSubmit={form.handleSubmit((values) =>
-                      save.mutate(values)
+                    id={formId}
+                    onSubmit={form.handleSubmit(
+                      (values) => save.mutate(values),
+                      () => setSection('metadata')
                     )}
                     className={sideDrawerFormClassName()}
                   >
@@ -491,6 +533,7 @@ export function ModelMutateDrawer(props: {
                             <FormLabel required>调用 ID</FormLabel>
                             <FormControl>
                               <Input
+                                readOnly={!currentRow && scopedDirty}
                                 placeholder={t('gpt-4, claude-3-opus, etc.')}
                                 {...field}
                               />
@@ -614,45 +657,20 @@ export function ModelMutateDrawer(props: {
                       form.watch('name_rule') === 0 &&
                       form.watch('model_name') && (
                         <SideDrawerSection>
-                          {props.renderParameters(
-                            currentRow ??
-                              ({
-                                model_name: form.watch('model_name'),
-                                name_rule: 0,
-                              } as Model),
-                            {
-                              onChange: setParameterState,
-                              referenceOpen,
-                              closeReference: () => setReferenceOpen(false),
-                              restoreReferenceFocus: () =>
-                                referenceButton.current?.focus(),
-                              pricingDirty: pricingDirty || !!referencePricing,
-                              onReferencePricing: hasModelName
-                                ? (draft) => {
-                                    setReferencePricing(draft)
-                                    setSection('pricing')
-                                    setPricingVisited(true)
-                                  }
-                                : undefined,
-                              onReferenceOverwritePricing: currentRow
-                                ? async (draft) => {
-                                    await saveModelPricing([
-                                      {
-                                        model_name: currentRow.model_name,
-                                        expected_version: draft.expectedVersion,
-                                        pricing: draft.pricing,
-                                      },
-                                    ])
-                                    setReferencePricing(undefined)
-                                    setPricingDirty(false)
-                                    setPricingRevision(
-                                      (revision) => revision + 1
-                                    )
-                                    await invalidateModelPricing(queryClient)
-                                  }
-                                : undefined,
-                            }
-                          )}
+                          {props.renderParameters(targetName, {
+                            onChange: setParameterState,
+                            referenceOpen,
+                            closeReference: () => setReferenceOpen(false),
+                            restoreReferenceFocus: () =>
+                              referenceButton.current?.focus(),
+                            pricingDirty: pricingDirty || !!referencePricing,
+                            onReferencePricing: hasModelName
+                              ? (draft) => {
+                                  setReferencePricing(draft)
+                                  setPricingVisited(true)
+                                }
+                              : undefined,
+                          })}
                         </SideDrawerSection>
                       )}
                     {/* Matching Configuration */}
@@ -672,6 +690,7 @@ export function ModelMutateDrawer(props: {
                                 onValueChange={(value) =>
                                   field.onChange(Number.parseInt(value))
                                 }
+                                disabled={scopedDirty}
                                 value={String(field.value)}
                                 className='grid grid-cols-2 gap-4'
                               >
@@ -814,40 +833,18 @@ export function ModelMutateDrawer(props: {
                   </form>
                 </Form>
               )}
-              <SheetFooter className={sideDrawerFooterClassName('flex-wrap')}>
-                {form.formState.errors.root?.server?.message && (
-                  <Alert
-                    variant='destructive'
-                    className='col-span-2 basis-full'
-                  >
-                    <AlertDescription className='break-words'>
-                      {form.formState.errors.root.server.message}
-                    </AlertDescription>
-                  </Alert>
-                )}
-                <Button
-                  form='model-form'
-                  type='submit'
-                  disabled={
-                    isSubmitting ||
-                    modelQuery.isError ||
-                    (isEditing && modelQuery.isPending)
-                  }
-                >
-                  {isSubmitting ? t('Saving...') : t('Save metadata')}
-                </Button>
-              </SheetFooter>
             </div>
           )}
-          {props.open && pricingVisited && savedModel && (
+          {props.open && pricingVisited && hasModelName && (
             <div
+              inert={isSubmitting}
               className={
                 section === 'pricing'
                   ? 'flex min-h-0 flex-1 flex-col'
                   : 'hidden'
               }
             >
-              {savedModel.name_rule !== 0 && (
+              {targetRule !== 0 && (
                 <div className='space-y-2 p-4'>
                   <p className='text-sm text-muted-foreground'>
                     {t(
@@ -864,7 +861,7 @@ export function ModelMutateDrawer(props: {
                         setPricingName(value ?? '')
                       }
                     }}
-                    options={(savedModel.matched_models ?? []).map((name) => ({
+                    options={(savedModel?.matched_models ?? []).map((name) => ({
                       value: name,
                       label: name,
                     }))}
@@ -874,29 +871,68 @@ export function ModelMutateDrawer(props: {
                   />
                 </div>
               )}
-              {(savedModel.name_rule === 0 || pricingName) && (
+              {(targetRule === 0 || pricingName) && (
                 <ModelPricingPanel
+                  draftRef={priceEditor}
                   onDirtyChange={setPricingDirty}
                   referenceDraft={referencePricing}
-                  onReferenceSaved={() => setReferencePricing(undefined)}
-                  key={`${savedModel.name_rule === 0 ? savedModel.model_name : pricingName}:${pricingRevision}`}
-                  modelName={
-                    savedModel.name_rule === 0
-                      ? savedModel.model_name
-                      : pricingName
-                  }
+                  key={`${targetRule === 0 ? targetName : pricingName}:${pricingRevision}`}
+                  modelName={targetRule === 0 ? targetName : pricingName}
                 />
               )}
             </div>
           )}
-          {props.open && section === 'connections' && savedModel && (
-            <ModelConnections model={savedModel} />
+          {props.open && mappingsVisited && hasModelName && (
+            <div
+              inert={isSubmitting}
+              className={
+                section === 'connections'
+                  ? 'min-h-0 flex-1 overflow-y-auto'
+                  : 'hidden'
+              }
+            >
+              {props.renderMappings &&
+                targetRule === 0 &&
+                props.renderMappings(targetName, {
+                  draftRef: mappingsEditor,
+                  onDirtyChange: setMappingsDirty,
+                })}
+              {savedModel && (
+                <ModelConnections
+                  model={savedModel}
+                  showChannels={!props.renderMappings || targetRule !== 0}
+                />
+              )}
+            </div>
           )}
+          <SheetFooter className={sideDrawerFooterClassName('flex-wrap')}>
+            {form.formState.errors.root?.server?.message && (
+              <Alert variant='destructive' className='col-span-2 basis-full'>
+                <AlertDescription className='break-words'>
+                  {form.formState.errors.root.server.message}
+                </AlertDescription>
+              </Alert>
+            )}
+            <Button
+              form={formId}
+              type='submit'
+              disabled={
+                isSubmitting ||
+                modelQuery.isError ||
+                (isEditing && modelQuery.isPending)
+              }
+            >
+              {isSubmitting ? t('Saving...') : '保存模型'}
+            </Button>
+          </SheetFooter>
         </SheetContent>
       </Sheet>
       <ConfirmDialog
         open={closeConfirm}
-        onOpenChange={setCloseConfirm}
+        onOpenChange={(open) => {
+          setCloseConfirm(open)
+          if (!open) setPendingPricingName(null)
+        }}
         title={t('Discard unsaved changes?')}
         desc={t('Your changes have not been saved.')}
         confirmText={t('Discard changes')}

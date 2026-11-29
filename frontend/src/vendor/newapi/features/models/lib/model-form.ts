@@ -29,7 +29,7 @@ import { parseModelTags as parseTagsFromUtils } from './model-utils'
  */
 export const modelFormSchema = z.object({
   id: z.number().optional(),
-  model_name: z.string().min(1, 'Model name is required'),
+  model_name: z.string().trim().min(1, 'Model name is required'),
   display_name: z
     .string()
     .trim()
