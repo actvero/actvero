@@ -29,6 +29,7 @@ class EnterpriseConfig(BaseModel):
     mappings: dict[str, UUID] = Field(min_length=1, max_length=500)
     enrollment_modes: dict[str, EnrollmentMode] = Field(default_factory=dict, max_length=500)
     enabled: bool = False
+    default_login: Literal["local", "enterprise"] = "local"
 
     def enrollment(self, owner: str) -> EnrollmentMode:
         return self.enrollment_modes.get(owner, "selected") if self.preset == "casdoor" else "all"

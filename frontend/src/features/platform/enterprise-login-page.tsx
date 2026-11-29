@@ -68,6 +68,8 @@ function ConnectionForm({ saved }: { saved: Settings }) {
       directory_client_secret: '',
       organization_claim: current?.organization_claim ?? 'owner',
       enabled: current?.enabled ?? false,
+      default_login:
+        current?.default_login ?? ('local' as 'local' | 'enterprise'),
       rows: current
         ? Object.entries(current.mappings).map(([group, tenant]) => ({
             group,
@@ -98,6 +100,10 @@ function ConnectionForm({ saved }: { saved: Settings }) {
         'directory_schedule.frequency',
       ],
     })
+  const [enabled, name] = useWatch({
+    control: form.control,
+    name: ['enabled', 'name'],
+  })
   const supportsDirectory =
     preset === 'casdoor' && organizationClaim === 'owner'
   const action = useMutation({
@@ -128,6 +134,7 @@ function ConnectionForm({ saved }: { saved: Settings }) {
       }
       const payload = {
         ...values,
+        default_login: values.enabled ? values.default_login : 'local',
         issuer: values.issuer.trim(),
         client_id: values.client_id.trim(),
         mappings,
@@ -182,6 +189,7 @@ function ConnectionForm({ saved }: { saved: Settings }) {
         await client.invalidateQueries({ queryKey: ['enterprise-login'] })
         form.reset({
           ...form.getValues(),
+          default_login: result.config?.default_login ?? 'local',
           client_secret: '',
           directory_client_secret: '',
           directory_enabled: result.directory_enabled ?? false,
@@ -521,6 +529,31 @@ function ConnectionForm({ saved }: { saved: Settings }) {
         />
         <FieldLabel htmlFor='enterprise-enabled'>启用企业登录</FieldLabel>
       </Field>
+      {enabled && (
+        <Field>
+          <FieldLabel htmlFor='default-login'>默认登录方式</FieldLabel>
+          <Controller
+            control={form.control}
+            name='default_login'
+            render={({ field }) => (
+              <Select value={field.value} onValueChange={field.onChange}>
+                <SelectTrigger id='default-login'>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value='local'>本地账号</SelectItem>
+                  <SelectItem value='enterprise'>
+                    {name.trim() || '企业登录'}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            )}
+          />
+          <a className='text-sm underline' href='/login?method=local'>
+            本地账号登录入口
+          </a>
+        </Field>
+      )}
       {action.isError && <RequestError error={action.error} />}
       <div className='flex gap-2'>
         <Button

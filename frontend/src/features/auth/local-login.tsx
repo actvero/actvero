@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input'
 import { PasswordInput } from '@/components/password-input'
 import { LoadingState, RequestError } from '@/components/request-state'
 import { AuthLayout } from './auth-layout'
-import { EnterpriseAction } from './enterprise-action'
+import { DefaultEnterpriseLogin, EnterpriseAction } from './enterprise-action'
 import { useSession } from './session'
 
 export function LocalLoginPage() {
@@ -28,6 +28,7 @@ export function LocalLoginPage() {
       : mail || change
         ? '设置新密码'
         : '登录'
+  const [useLocal, setUseLocal] = useState(false)
   const [otherAccount, setOtherAccount] = useState(false)
   const resume = useMutation({
     mutationFn: () =>
@@ -121,6 +122,16 @@ export function LocalLoginPage() {
           使用其他账号
         </Button>
         {resume.isError && <RequestError error={resume.error} />}
+      </AuthLayout>
+    )
+  if (action === 'login' && params.get('method') === 'enterprise' && !useLocal)
+    return (
+      <AuthLayout title='企业登录' variant='setup'>
+        <DefaultEnterpriseLogin
+          ticket={ticket}
+          csrf={session.data.csrf}
+          onLocal={() => setUseLocal(true)}
+        />
       </AuthLayout>
     )
   return (

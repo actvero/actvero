@@ -21,6 +21,7 @@ from app.modules.auth.service import (
     provider,
     session_for,
 )
+from app.modules.tenants.models import Installation
 from app.modules.users.models import LoginIdentity
 
 router = APIRouter(prefix="/api/v1/auth/local", tags=["auth"])
@@ -40,7 +41,7 @@ async def discovery(request: Request) -> dict[str, str]:
 
 
 @router.get("/authorize", response_class=RedirectResponse)
-async def authorize(request: Request) -> RedirectResponse:
+async def authorize(request: Request, db: DB) -> RedirectResponse:
     identity = local(request)
     raw = request.query_params.get("request", "")
     proof = identity.read_ticket(raw, "login", 600)
@@ -54,10 +55,11 @@ async def authorize(request: Request) -> RedirectResponse:
     }
     if any(request.query_params.getlist(key) != [value] for key, value in expected.items()):
         raise HTTPException(400, "授权参数不匹配")
+    params = {"request": raw, "continue": str(int(bool(proof.get("reuse_seconds"))))}
+    if not proof["password"] and identity.prefers_enterprise(await db.get(Installation, 1)):
+        params["method"] = "enterprise"
     return RedirectResponse(
-        identity.settings.app_url
-        + "/local-login#"
-        + urlencode({"request": raw, "continue": int(bool(proof.get("reuse_seconds")))}),
+        identity.settings.app_url + "/local-login#" + urlencode(params),
         status_code=303,
     )
 

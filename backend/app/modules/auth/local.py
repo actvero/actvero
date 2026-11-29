@@ -81,6 +81,12 @@ class LocalIdentity(AccountProvider):
         payload = {"kind": kind, "iss": self.settings.oidc_issuer, **values}
         return self.ticket_cipher.encrypt(json.dumps(payload).encode()).decode()
 
+    def prefers_enterprise(self, install: Installation | None) -> bool:
+        if not install or not install.enterprise_connection:
+            return False
+        config = self.unseal(install.enterprise_connection)["config"]
+        return bool(config.get("enabled") and config.get("default_login") == "enterprise")
+
     def login_url(
         self,
         client: str,

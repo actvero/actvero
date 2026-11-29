@@ -1,7 +1,7 @@
 import logging
 import secrets
 from datetime import timedelta
-from typing import Annotated
+from typing import Annotated, Literal
 from urllib.parse import urlencode
 from uuid import UUID
 
@@ -215,7 +215,12 @@ async def start_login_attempt(
 
 @router.get("/login", response_class=RedirectResponse)
 async def login(
-    request: Request, db: DB, next: str = "/console", switch: bool = False, flow: UUID | None = None
+    request: Request,
+    db: DB,
+    next: str = "/console",
+    switch: bool = False,
+    flow: UUID | None = None,
+    method: Literal["local"] | None = None,
 ) -> Response:
     next = login_return_to(next)
     await limit(db, address_key(request, "login"), 40, 300)
@@ -230,6 +235,10 @@ async def login(
     url = await start_login_attempt(
         request, session, next, force_login=switch or session.requires_reauth
     )
+    upstream = provider(request)
+    if method is None and isinstance(upstream, LocalIdentity):
+        if upstream.prefers_enterprise(await db.get(Installation, 1)):
+            url += "&method=enterprise"
     if flow_context:
         flow_context.login_state = session.login_state
         flow_context.login_expires_at = session.login_expires_at

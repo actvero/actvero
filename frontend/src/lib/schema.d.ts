@@ -11894,6 +11894,12 @@ export interface components {
             /** Client Id */
             client_id: string;
             /**
+             * Default Login
+             * @default local
+             * @enum {string}
+             */
+            default_login: "local" | "enterprise";
+            /**
              * Enabled
              * @default false
              */
@@ -11974,6 +11980,12 @@ export interface components {
             client_id: string;
             /** Client Secret */
             client_secret?: string | null;
+            /**
+             * Default Login
+             * @default local
+             * @enum {string}
+             */
+            default_login: "local" | "enterprise";
             /** Directory Client Id */
             directory_client_id?: string | null;
             /** Directory Client Secret */
@@ -22903,6 +22915,7 @@ export interface operations {
                 next?: string;
                 switch?: boolean;
                 flow?: string | null;
+                method?: "local" | null;
             };
             header?: never;
             path?: never;

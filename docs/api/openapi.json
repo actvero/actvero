@@ -10238,6 +10238,15 @@
             "title": "Client Id",
             "type": "string"
           },
+          "default_login": {
+            "default": "local",
+            "enum": [
+              "local",
+              "enterprise"
+            ],
+            "title": "Default Login",
+            "type": "string"
+          },
           "enabled": {
             "default": false,
             "title": "Enabled",
@@ -10451,6 +10460,15 @@
               }
             ],
             "title": "Client Secret"
+          },
+          "default_login": {
+            "default": "local",
+            "enum": [
+              "local",
+              "enterprise"
+            ],
+            "title": "Default Login",
+            "type": "string"
           },
           "directory_client_id": {
             "anyOf": [
@@ -35702,6 +35720,23 @@
                 }
               ],
               "title": "Flow"
+            }
+          },
+          {
+            "in": "query",
+            "name": "method",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "const": "local",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Method"
             }
           }
         ],

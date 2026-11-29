@@ -152,7 +152,6 @@ async def save(
     if not secret:
         raise HTTPException(422, "请填写此应用的客户端密钥")
     value: dict[str, Any] = {
-        "config": config.model_dump(mode="json"),
         "secret": secret,
         "revision": str(uuid4()),
     }
@@ -162,6 +161,11 @@ async def save(
         and old["config"]["issuer"] == config.issuer
         and old["config"]["client_id"] == config.client_id
     )
+    if not config.enabled:
+        config.default_login = "local"
+    elif same and "default_login" not in payload.model_fields_set:
+        config.default_login = EnterpriseConfig.model_validate(old["config"]).default_login
+    value["config"] = config.model_dump(mode="json")
     previous = old.get("directory") if same else None
     if payload.directory_enabled and (
         config.preset != "casdoor" or config.organization_claim != "owner"

@@ -37,6 +37,7 @@ it('测试连接与保存分开，组织映射及按钮名称随配置提交，�
             config: {
               name: body.name,
               mappings: body.mappings,
+              default_login: body.default_login,
               preset: 'casdoor',
               organization_claim: 'owner',
             },
@@ -72,11 +73,16 @@ it('测试连接与保存分开，组织映射及按钮名称随配置提交，�
   expect(requests[0].body).not.toHaveProperty('client_secret')
   expect(requests[0].body).not.toHaveProperty('directory_client_secret')
   await page.getByRole('switch', { name: '启用企业登录' }).click()
+  const method = page.getByRole('combobox', { name: '默认登录方式' })
+  await expect.element(method).toHaveTextContent('本地账号')
+  await method.click()
+  await page.getByRole('option', { name: 'Casdoor' }).click()
   await page.getByRole('button', { name: '保存', exact: true }).click()
   await vi.waitFor(() => expect(requests).toHaveLength(2))
   expect(requests[1].body).toMatchObject({
     name: 'Casdoor',
     enabled: true,
+    default_login: 'enterprise',
     mappings: { engineering: org },
     enrollment_modes: { engineering: 'selected' },
     client_secret: 'test-only',

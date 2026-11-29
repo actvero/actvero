@@ -171,6 +171,29 @@ async def test_enterprise_first_login_binding_and_revocation(env, identity, edit
         config["enabled"] = True
         config.pop("client_secret")
         assert (await mutate(admin, admin_api, config, "PUT")).status_code == 200
+
+        async def preferred(browser, suffix=""):
+            response = await browser.get(auth + "/login" + suffix)
+            return parse_qs(urlsplit(response.headers["location"]).fragment).get("method")
+
+        assert await preferred(person) is None
+        saved = await mutate(admin, admin_api, {**config, "default_login": "enterprise"}, "PUT")
+        assert saved.json()["config"]["default_login"] == "enterprise"
+        assert await preferred(person) == ["enterprise"]
+        assert await preferred(person, "?method=local") is None
+        assert (await mutate(admin, admin_api, config, "PUT")).json()["config"][
+            "default_login"
+        ] == "enterprise"
+        native = identity.login_url(
+            identity.settings.desktop_client_id,
+            "http://127.0.0.1/callback",
+            "test-state",
+            "test-nonce",
+            pkce("verifier"),
+            reuse_seconds=60,
+        )
+        native_params = parse_qs(urlsplit((await person.get(native)).headers["location"]).fragment)
+        assert native_params["method"] == ["enterprise"] and native_params["continue"] == ["1"]
         for bad_claims in (
             {"owner": "unmapped"},
             {"owner": ["engineering"]},
@@ -244,3 +267,4 @@ async def test_enterprise_first_login_binding_and_revocation(env, identity, edit
             await mutate(admin, admin_api, {**config, "enabled": False}, "PUT")
         ).status_code == 200
         assert not (await person.get(auth + "/enterprise/option")).json()["name"]
+        assert await preferred(person) is None
