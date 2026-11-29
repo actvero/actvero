@@ -1,4 +1,10 @@
-import { useEffect, useId, useState } from 'react'
+import {
+  useEffect,
+  useImperativeHandle,
+  type Ref,
+  useId,
+  useState,
+} from 'react'
 import { FormProvider, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation } from '@tanstack/react-query'
@@ -42,12 +48,16 @@ type Automatic = {
   source?: { provider?: string; url?: string; verified_at?: string }
 }
 type Policy = Partial<Schema['PublicationInput']> & { automatic?: Automatic }
-type AccessControls = {
+export type AccessDraftHandle = {
+  read: () => Promise<PublicationDraft>
+  save: (draft: PublicationDraft) => Promise<unknown>
+}
+export type AccessControls = {
+  draftRef?: Ref<AccessDraftHandle>
   section?: 'parameters' | 'access'
   onParameters?: () => void
   onPricing?: () => void
   onDirtyChange?: (dirty: boolean) => void
-  onSavingChange?: (saving: boolean) => void
 }
 const audiences = [
   { value: 'administrators', label: '仅管理员' },
@@ -84,15 +94,19 @@ export function ModelPublication({
   const saved = query.data
   return (
     <PublicationForm
-      key={JSON.stringify([
-        model,
-        saved.kind ?? 'chat',
-        saved.enabled ?? false,
-        saved.audience ?? 'administrators',
-        saved.member_ids ?? [],
-        saved.department_grants ?? [],
-        saved.chat_policy,
-      ])}
+      key={
+        controls.draftRef
+          ? model
+          : JSON.stringify([
+              model,
+              saved.kind ?? 'chat',
+              saved.enabled ?? false,
+              saved.audience ?? 'administrators',
+              saved.member_ids ?? [],
+              saved.department_grants ?? [],
+              saved.chat_policy,
+            ])
+      }
       model={model}
       saved={saved}
       {...controls}
@@ -102,13 +116,15 @@ export function ModelPublication({
 
 function PublicationForm({
   model,
-  saved,
+  saved: latest,
   section = 'access',
   onParameters,
   onPricing,
   onDirtyChange,
-  onSavingChange,
+  draftRef,
 }: { model: string; saved: Policy } & AccessControls) {
+  const [initial] = useState(latest)
+  const saved = draftRef ? initial : latest
   const id = useId()
   const { csrf } = useOrganization()
   const refresh = useGatewayRefresh()
@@ -175,10 +191,17 @@ function PublicationForm({
     onDirtyChange?.(dirty)
     return () => onDirtyChange?.(false)
   }, [dirty, onDirtyChange])
-  useEffect(() => {
-    onSavingChange?.(save.isPending)
-    return () => onSavingChange?.(false)
-  }, [save.isPending, onSavingChange])
+  useImperativeHandle(draftRef, () => ({
+    read: async () => {
+      if (
+        !(await form.trigger()) ||
+        (audience === 'selected' && !members.length && !departments.length)
+      )
+        throw new Error('请核对使用设置与成员范围。')
+      return draft
+    },
+    save: (input) => gateway('/publication', 'PUT', input, csrf),
+  }))
   const status = checks.query.data?.configuration
   const problems =
     status?.checks.filter((check) => check.status !== 'ready') ?? []
@@ -239,7 +262,9 @@ function PublicationForm({
       <form
         className='mx-auto flex w-full max-w-3xl flex-col gap-6 py-6'
         onSubmit={form.handleSubmit(
-          () => save.mutate(),
+          () => {
+            if (!draftRef) save.mutate()
+          },
           () => onParameters?.()
         )}
       >
@@ -423,27 +448,29 @@ function PublicationForm({
         )}
         <ChatPolicyFields disabled={save.isPending} />
         {save.error && <RequestError error={save.error} />}
-        <div className='sticky bottom-0 flex flex-wrap items-center justify-end gap-3 border-t bg-background py-4'>
-          <Button
-            disabled={
-              save.isPending ||
-              (enabled &&
-                (checks.pending || checks.query.isFetching || !status?.ready))
-            }
-          >
-            {save.isPending
-              ? '保存中…'
-              : section === 'parameters'
-                ? '保存使用设置'
-                : enabled
-                  ? saved.enabled
-                    ? '保存使用设置'
-                    : '保存并开放'
-                  : saved.enabled
-                    ? '保存并关闭访问'
-                    : '保存为未开放'}
-          </Button>
-        </div>
+        {!draftRef && (
+          <div className='sticky bottom-0 flex flex-wrap items-center justify-end gap-3 border-t bg-background py-4'>
+            <Button
+              disabled={
+                save.isPending ||
+                (enabled &&
+                  (checks.pending || checks.query.isFetching || !status?.ready))
+              }
+            >
+              {save.isPending
+                ? '保存中…'
+                : section === 'parameters'
+                  ? '保存使用设置'
+                  : enabled
+                    ? saved.enabled
+                      ? '保存使用设置'
+                      : '保存并开放'
+                    : saved.enabled
+                      ? '保存并关闭访问'
+                      : '保存为未开放'}
+            </Button>
+          </div>
+        )}
       </form>
     </FormProvider>
   )

@@ -1,8 +1,12 @@
 """Department changes apply to the next resource request with the same credential."""
 
+from importlib import import_module
 from unittest.mock import AsyncMock
 
 import pytest
+from alembic.migration import MigrationContext
+from alembic.operations import Operations
+from sqlalchemy import inspect, text
 from test_access_keys import create as create_key
 from test_access_keys import headers as key_headers
 from test_desktop import bearer, login, native_client
@@ -40,7 +44,6 @@ async def assign(admin, member, department_ids):
         path,
         json={
             "department_ids": department_ids,
-            "primary_department_id": department_ids[0] if department_ids else None,
             "version": current["version"],
         },
     )
@@ -82,18 +85,18 @@ async def test_workbench_department_scope_and_live_revocation(env, monkeypatch):
     child = await department(admin, "销售部", parent["id"])
     sibling = await department(admin, "财务部")
     assignment = await assign(admin, member, [child["id"], sibling["id"]])
-    assert assignment["primary_department_id"] == child["id"]
+    assert set(assignment["department_ids"]) == {child["id"], sibling["id"]}
     assert (await member.api.get(organization(admin) + "/departments")).status_code == 403
     path = organization(admin) + "/departments"
     assert (await member.api.get(f"{path}/{child['id']}/members")).status_code == 403
     assert (await admin.api.get(f"{path}/{parent['id']}/members")).json()["total"] == 0
-    for node, is_primary in ((child, True), (sibling, False)):
+    for node in (child, sibling):
         roster = await admin.api.get(f"{path}/{node['id']}/members")
         assert roster.status_code == 200, roster.text
         assert roster.json()["total"] == 1
         row = roster.json()["items"][0]
         assert row["member"]["id"] == str(member.member.id)
-        assert row["is_primary"] is is_primary
+        assert set(row) == {"member"}
     uploaded = await admin.api.post(WORKBENCHES, content=package(), headers=BINARY)
     assert uploaded.status_code == 201, uploaded.text
     item = uploaded.json()
@@ -186,3 +189,56 @@ async def test_gateway_department_publication_checks_current_member_scope(env, m
             assert ("team" in {item["id"] for item in models.json()["data"]}) is allowed
             if allowed:
                 await assign(admin, member, [])
+
+
+async def test_add_department_members_is_atomic_idempotent_and_keeps_other_departments(env):
+    admin, other = await organizations(env)
+    member = await env.client(role="member", tenant=admin.tenant)
+    existing = await department(admin, "原部门")
+    target = await department(admin, "新部门")
+    await assign(admin, member, [existing["id"]])
+    path = organization(admin) + f"/departments/{target['id']}/members"
+    ids = [str(admin.member.id), str(member.member.id)]
+    assert (await member.api.post(path, json={"member_ids": ids})).status_code == 403
+    assert (
+        await admin.api.post(path, json={"member_ids": [*ids, str(other.member.id)]})
+    ).status_code == 422
+    assert (await admin.api.get(path)).json()["total"] == 0
+    assert (await admin.api.post(path, json={"member_ids": ids})).json() == {"added": 2}
+    assert (await admin.api.post(path, json={"member_ids": ids})).json() == {"added": 0}
+    roster = (await admin.api.get(path)).json()["items"]
+    assert {r["member"]["id"] for r in roster} == set(ids)
+    current = (
+        await admin.api.get(organization(admin) + f"/members/{member.member.id}/departments")
+    ).json()
+    assert set(current["department_ids"]) == {existing["id"], target["id"]}
+    assert set(current) == {"department_ids", "version"}
+
+
+async def test_department_membership_migration_preserves_all_links(env):
+    admin = await env.client()
+    member = await env.client(role="member", tenant=admin.tenant)
+    first = await department(admin, "研发部")
+    second = await department(admin, "交付部")
+    await assign(admin, admin, [first["id"]])
+    await assign(admin, member, [first["id"], second["id"]])
+    migration = import_module("migrations.versions.136b_equal_department_membership")
+
+    def verify(connection):
+        links = text("SELECT tenant_id, member_id, department_id FROM department_members")
+        original = set(connection.execute(links))
+        with Operations.context(MigrationContext.configure(connection)):
+            migration.downgrade()
+            counts = text(
+                "SELECT count(*) FILTER (WHERE is_primary) "
+                "FROM department_members GROUP BY member_id"
+            )
+            assert list(connection.scalars(counts)) == [1, 1]
+            migration.upgrade()
+        assert "is_primary" not in {
+            col["name"] for col in inspect(connection).get_columns("department_members")
+        }
+        assert set(connection.execute(links)) == original
+
+    async with env.sessions() as db:
+        await (await db.connection()).run_sync(verify)

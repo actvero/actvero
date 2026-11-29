@@ -6,7 +6,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { ArrowLeft, Plus } from 'lucide-react'
 import { toast } from 'sonner'
-import { api, ApiError, dateTime, type Schema } from '@/lib/api'
+import { api, ApiError, dateTime } from '@/lib/api'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -38,21 +38,17 @@ import { Separator } from '@/components/ui/separator'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import { AvatarEditor } from '@/components/avatar-editor'
-import { ConfirmDialog } from '@/components/confirm-dialog'
 import { PageBack } from '@/components/layout/page-header'
 import { PageShell } from '@/components/layout/page-shell'
-import { MemberPicker } from '@/components/member-picker'
 import { LoadingState, RequestError } from '@/components/request-state'
 import { ResourceIcon } from '@/components/resource-icon'
-import { SearchSelect } from '@/components/search-select'
-import { departmentGrantSchema } from '@/features/departments/scope'
 import { ExpertActions } from './actions'
 import { ExpertCategoryPicker } from './category-picker'
+import { Checks } from './checks'
 import { DependencyCard } from './dependency-card'
 import { DependencyRecoveryNotice } from './dependency-command'
 import { DependencyPicker } from './dependency-picker'
 import {
-  scopeLabels,
   statusLabels,
   useExperts,
   useCategories,
@@ -119,54 +115,6 @@ function defaults(expert?: Expert): Values {
     starters_text: (expert.content.conversation_starters ?? []).join('\n'),
   }
 }
-const dependencyLabels = {
-  available: '版本有效',
-  unavailable: '不可用',
-  version_conflict: '依赖需要检查',
-  unverified: '能力定义尚未核实',
-}
-
-function Checks({ check }: { check: Schema['ExpertCheck'] }) {
-  const issues = check.dependencies.filter(
-    (d) =>
-      d.status !== 'available' || d.missing_members > 0 || d.update_available
-  )
-  return (
-    <div className='flex flex-col gap-3'>
-      {check.instruction_missing && (
-        <Alert>
-          <AlertTitle>填写工作指令后可以发布</AlertTitle>
-        </Alert>
-      )}
-      {issues.map((d) => (
-        <Alert key={d.kind + d.key}>
-          <AlertTitle>
-            {d.label} · {d.required ? '必需' : '可选'}
-          </AlertTitle>
-          <AlertDescription>
-            {d.status !== 'available' && (
-              <span>
-                {d.kind === 'connectors' && d.status === 'version_conflict'
-                  ? '能力定义、提示词内容或开放范围已变化，请确认连接器目录并检查依赖。'
-                  : `${dependencyLabels[d.status]}。请重新选择有效能力。`}
-              </span>
-            )}
-            {d.update_available && d.status === 'available' && (
-              <span>
-                有新版。当前锁定 v{d.locked_version}{' '}
-                仍可使用，更新需要主动确认。
-              </span>
-            )}
-            {d.missing_members > 0 && (
-              <span>{d.missing_members} 位所选成员没有此能力的使用权限。</span>
-            )}
-          </AlertDescription>
-        </Alert>
-      ))}
-    </div>
-  )
-}
-
 function PublishDialog({
   expert,
   close,
@@ -274,148 +222,6 @@ function PublishDialog({
   )
 }
 
-function Scope({
-  expert,
-  saved,
-  disabled,
-  onSavingChange,
-}: {
-  expert: Expert
-  saved: (e: Expert) => void
-  disabled: boolean
-  onSavingChange: (saving: boolean) => void
-}) {
-  const { csrf } = useExperts()
-  const [error, setError] = useState<unknown>()
-  const form = useForm({
-    resolver: zodResolver(
-      z
-        .object({
-          audience: z.enum(['administrators', 'selected', 'organization']),
-          member_ids: z.array(z.string()),
-          department_grants: z.array(departmentGrantSchema).max(100),
-        })
-        .refine(
-          (v) =>
-            v.audience !== 'selected' ||
-            v.member_ids.length > 0 ||
-            v.department_grants.length > 0,
-          {
-            path: ['member_ids'],
-            message: '请选择至少一个部门或成员',
-          }
-        )
-    ),
-    defaultValues: {
-      audience: expert.audience,
-      member_ids: expert.member_ids,
-      department_grants: expert.department_grants ?? [],
-    },
-  })
-  const [audience, departmentGrants] = useWatch({
-    control: form.control,
-    name: ['audience', 'department_grants'],
-  })
-  const busy = disabled || form.formState.isSubmitting
-  return (
-    <Form {...form}>
-      <form
-        className='flex max-w-3xl flex-col gap-5'
-        onSubmit={form.handleSubmit(async (values) => {
-          setError(undefined)
-          onSavingChange(true)
-          try {
-            const result = await api<Expert>(
-              `/experts/${expert.id}/scope`,
-              'PUT',
-              {
-                ...values,
-                member_ids:
-                  values.audience === 'selected' ? values.member_ids : [],
-                department_grants:
-                  values.audience === 'selected'
-                    ? values.department_grants
-                    : [],
-                revision: expert.revision,
-              },
-              csrf
-            )
-            form.reset({
-              audience: result.audience,
-              member_ids: result.member_ids,
-              department_grants: result.department_grants ?? [],
-            })
-            saved(result)
-            toast.success('使用范围已保存')
-          } catch (e) {
-            setError(e)
-          } finally {
-            onSavingChange(false)
-          }
-        })}
-      >
-        <FormField
-          control={form.control}
-          name='audience'
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>谁可以使用这位专家</FormLabel>
-              <FormControl>
-                <SearchSelect
-                  value={field.value}
-                  onValueChange={field.onChange}
-                  disabled={busy}
-                  items={Object.entries(scopeLabels).map(([value, label]) => ({
-                    value,
-                    label,
-                  }))}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        {audience === 'selected' && (
-          <FormField
-            control={form.control}
-            name='member_ids'
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>授权对象</FormLabel>
-                <FormControl>
-                  <MemberPicker
-                    departmentScope={{
-                      value: departmentGrants ?? [],
-                      onChange: (value) =>
-                        form.setValue('department_grants', value, {
-                          shouldDirty: true,
-                          shouldValidate: true,
-                        }),
-                    }}
-                    includeAdministrators
-                    value={field.value}
-                    onChange={field.onChange}
-                    disabled={busy}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        )}
-        <p className='text-sm text-muted-foreground'>
-          使用范围保存后立即生效。使用专家仍需具备所引用能力的权限。
-        </p>
-        {error != null && <RequestError error={error} />}
-        <div>
-          <Button disabled={busy}>保存范围</Button>
-        </div>
-        <Checks check={expert.check} />
-      </form>
-    </Form>
-  )
-}
-
 function Editor({
   expert: initialExpert,
   saved: onSaved,
@@ -429,7 +235,6 @@ function Editor({
   // Background query refreshes must not replace a pending local draft.
   const [expert, setExpert] = useState(initialExpert)
   const [tab, setTab] = useState('config')
-  const [savingScope, setSavingScope] = useState(false)
   function saved(result: Expert) {
     setExpert(result)
     onSaved(result)
@@ -438,8 +243,6 @@ function Editor({
   const [error, setError] = useState<unknown>()
   const [picker, setPicker] = useState<'skills' | 'connectors'>()
   const [publish, setPublish] = useState(false)
-  const [withdraw, setWithdraw] = useState(false)
-  const [withdrawing, setWithdrawing] = useState(false)
   const [updates, setUpdates] = useState(false)
   const [reloading, setReloading] = useState(false)
   const form = useForm<Values>({
@@ -462,8 +265,6 @@ function Editor({
   )
   const busy =
     form.formState.isSubmitting ||
-    withdrawing ||
-    savingScope ||
     reloading ||
     command.busy ||
     !!command.pending ||
@@ -557,9 +358,6 @@ function Editor({
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList variant='line' aria-label='专家详情'>
           <TabsTrigger value='config'>配置</TabsTrigger>
-          <TabsTrigger value='scope' disabled={!expert}>
-            使用范围
-          </TabsTrigger>
           <TabsTrigger value='versions' disabled={!expert}>
             版本记录
           </TabsTrigger>
@@ -846,21 +644,6 @@ function Editor({
           </div>
         </TabsContent>
         <TabsContent
-          value='scope'
-          forceMount
-          hidden={tab !== 'scope'}
-          className='pt-4'
-        >
-          {expert && (
-            <Scope
-              expert={expert}
-              saved={saved}
-              disabled={busy}
-              onSavingChange={setSavingScope}
-            />
-          )}
-        </TabsContent>
-        <TabsContent
           value='versions'
           forceMount
           hidden={tab !== 'versions'}
@@ -868,17 +651,6 @@ function Editor({
         >
           {expert && (
             <div className='flex flex-col gap-4'>
-              {expert.current_release && (
-                <div>
-                  <Button
-                    variant='outline'
-                    disabled={busy || dirty}
-                    onClick={() => setWithdraw(true)}
-                  >
-                    下架专家
-                  </Button>
-                </div>
-              )}
               {expert.releases.length ? (
                 expert.releases.map((r) => (
                   <Card key={r.id}>
@@ -1002,37 +774,6 @@ function Editor({
               changes,
             })
           }
-        />
-      )}
-      {withdraw && expert && (
-        <ConfirmDialog
-          open
-          title='下架专家'
-          desc='下架后成员无法新召唤，历史发布与草稿会保留。'
-          confirmText='确认下架'
-          cancelBtnText='取消'
-          destructive
-          isLoading={withdrawing}
-          onOpenChange={(open) => !open && !withdrawing && setWithdraw(false)}
-          handleConfirm={async () => {
-            setWithdrawing(true)
-            try {
-              saved(
-                await api<Expert>(
-                  `/experts/${expert.id}/withdraw`,
-                  'POST',
-                  { revision: expert.revision },
-                  csrf
-                )
-              )
-              setWithdraw(false)
-              toast.success('专家已下架')
-            } catch (e) {
-              setError(e)
-            } finally {
-              setWithdrawing(false)
-            }
-          }}
         />
       )}
     </PageShell>

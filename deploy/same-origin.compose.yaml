@@ -4,16 +4,16 @@ services:
     ports: !reset []
     command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8080", "--no-access-log", "--proxy-headers", "--forwarded-allow-ips", "${ACTVERO_EDGE_PREFIX:-172.30.194}.10"]
     environment:
-      ACTVERO_OIDC_ISSUER: ${ACTVERO_APP_URL}/identity/realms/actvero
-      ACTVERO_OIDC_INTERNAL_URL: http://keycloak:8080/identity/realms/actvero
+      ACTVERO_OIDC_ISSUER: ${ACTVERO_OIDC_ISSUER:+${ACTVERO_APP_URL}/identity/realms/actvero}
+      ACTVERO_OIDC_INTERNAL_URL: ${ACTVERO_OIDC_ISSUER:+http://keycloak:8080/identity/realms/actvero}
     networks:
       default: {}
       edge:
         aliases: [app-edge]
   migrate:
     environment:
-      ACTVERO_OIDC_ISSUER: ${ACTVERO_APP_URL}/identity/realms/actvero
-      ACTVERO_OIDC_INTERNAL_URL: http://keycloak:8080/identity/realms/actvero
+      ACTVERO_OIDC_ISSUER: ${ACTVERO_OIDC_ISSUER:+${ACTVERO_APP_URL}/identity/realms/actvero}
+      ACTVERO_OIDC_INTERNAL_URL: ${ACTVERO_OIDC_ISSUER:+http://keycloak:8080/identity/realms/actvero}
   keycloak:
     command: ["start", "--import-realm", "--http-enabled=true", "--hostname-strict=true"]
     environment:

@@ -12,7 +12,6 @@ import { shortTokens } from './capability-data'
 import { CapabilityPanel, RunPanel } from './capability-panel'
 import { ConnectionDialog } from './connection-dialog'
 import { ImportDialog } from './import-dialog'
-import { Presentation } from './presentation'
 import { ServiceCard } from './service-card'
 import { ServiceEditor } from './service-editor'
 import { useMcp, type Service, type Capability } from './shared'
@@ -96,6 +95,9 @@ describe('MCP 工作台', () => {
     )
     vi.stubGlobal('fetch', fetcher)
     const { page } = await screen(<Panel />)
+    await expect
+      .element(page.getByRole('tab', { name: '展示设置' }))
+      .not.toBeInTheDocument()
     await userEvent.click(page.getByRole('button', { name: '展开 sum' }))
     await expect
       .element(page.getByText('inputSchema', { exact: false }))
@@ -549,12 +551,22 @@ describe('MCP 配置优化', () => {
       page.getByRole('textbox', { name: '配置 JSON' }).element().textContent
     ).toBe(original)
   })
-  it('展示预览不调用连接，保存只提交展示内容', async () => {
+  it('旧内置服务也能在统一编辑器预览并独立更新展示资料', async () => {
     const fetcher = vi.fn(async (_url: string, _options: RequestInit) =>
-      Response.json({})
+      Response.json(service)
     )
     vi.stubGlobal('fetch', fetcher)
-    const { page } = await screen(<Presentation service={service} />)
+    const { page } = await screen(
+      <ServiceEditor
+        service={{
+          ...service,
+          transport: 'builtin',
+          url: '',
+          checked_at: null,
+        }}
+        close={() => {}}
+      />
+    )
     await userEvent.fill(page.getByLabelText('显示名称'), '企业文档')
     await userEvent.fill(page.getByLabelText('简介'), '搜索和阅读企业文档')
     await userEvent.click(page.getByRole('button', { name: '添加示例' }))
@@ -563,10 +575,12 @@ describe('MCP 配置优化', () => {
       '总结上周的会议记录'
     )
     await userEvent.click(page.getByRole('button', { name: '预览连接器' }))
-    await expect.element(page.getByRole('dialog')).toBeVisible()
+    await expect
+      .element(page.getByRole('dialog', { name: '连接器预览' }))
+      .toBeVisible()
     expect(fetcher).not.toHaveBeenCalled()
     await userEvent.keyboard('{Escape}')
-    await userEvent.click(page.getByRole('button', { name: '保存展示设置' }))
+    await userEvent.click(page.getByRole('button', { name: '保存配置' }))
     await expect.poll(() => fetcher.mock.calls.length).toBe(1)
     expect(fetcher.mock.calls[0][0]).toBe(
       '/api/v1/mcp/services/service/presentation'
@@ -576,6 +590,34 @@ describe('MCP 配置优化', () => {
       description: '搜索和阅读企业文档',
       icon: '',
       examples: ['总结上周的会议记录'],
+      version: 1,
+    })
+  })
+  it('展示资料与连接一起修改时只提交一次服务配置', async () => {
+    const fetcher = vi.fn(async (_url: string, _options: RequestInit) =>
+      Response.json(service)
+    )
+    vi.stubGlobal('fetch', fetcher)
+    const { page } = await screen(
+      <ServiceEditor
+        service={{ ...service, examples: ['读取项目文档'] }}
+        close={() => {}}
+      />
+    )
+    await userEvent.fill(page.getByLabelText('显示名称'), '项目文档')
+    await userEvent.fill(
+      page.getByLabelText('服务地址'),
+      'https://example.com/docs'
+    )
+    await userEvent.click(page.getByRole('button', { name: '保存配置' }))
+    await expect.poll(() => fetcher.mock.calls.length).toBe(1)
+    const [url, options] = fetcher.mock.calls[0]
+    expect(url).toBe('/api/v1/mcp/services/service')
+    expect(options.method).toBe('PUT')
+    expect(JSON.parse(String(options.body))).toMatchObject({
+      display_name: '项目文档',
+      examples: ['读取项目文档'],
+      url: 'https://example.com/docs',
       version: 1,
     })
   })

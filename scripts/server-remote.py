@@ -38,7 +38,7 @@ def transport_images(images, ssh, docker):
                 process.wait()
 
 
-def prepare_images(commit, temporary, project, ssh, managed_gateway=False):
+def prepare_images(commit, temporary, project, ssh, managed_gateway=False, legacy_identity=True):
     source = Path(temporary) / 'source'
     source.mkdir()
     archive = Path(temporary) / 'source.tar'
@@ -49,8 +49,9 @@ def prepare_images(commit, temporary, project, ssh, managed_gateway=False):
     builds = [
         ('database', 'deploy/Dockerfile.database', None, '.'),
         ('app', 'deploy/Dockerfile', 'app', '.'),
-        ('identity', 'deploy/Dockerfile', 'identity', '.')
     ]
+    if legacy_identity:
+        builds.append(('identity', 'deploy/Dockerfile', 'identity', '.'))
     if managed_gateway:
         builds.append(('newapi', 'integrations/newapi/Dockerfile', None, 'integrations/newapi'))
     for kind, dockerfile, target, context in builds:
@@ -101,6 +102,7 @@ assert subprocess.check_output(['git', 'branch', '--show-current']).strip() == b
 assert not subprocess.check_output(['git', 'status', '--porcelain']).strip(), 'Server repository has local changes'
 profiles = os.environ.get('COMPOSE_PROFILES', values.get('COMPOSE_PROFILES', ''))
 print(json.dumps({'project': values['COMPOSE_PROJECT_NAME'], 'architecture': platform.machine(),
+                 'legacy_identity': values.get('ACTVERO_IDENTITY_BACKEND', 'keycloak') == 'keycloak',
                  'managed_gateway': 'gateway' in re.split(r'[,\\s]+', profiles)}))
 """
     metadata = json.loads(subprocess.check_output(ssh + ['cd ' + shlex.quote(path) +
@@ -119,7 +121,7 @@ print(json.dumps({'project': values['COMPOSE_PROJECT_NAME'], 'architecture': pla
         if heads != [commit, 'refs/remotes/origin/main']:
             raise ValueError('Fetched main changed while preparing the release; retry.')
         if not args.build_on_server:
-            prepare_images(commit, temporary, project, ssh, metadata['managed_gateway'])
+            prepare_images(commit, temporary, project, ssh, metadata['managed_gateway'], metadata['legacy_identity'])
         checksum = hashlib.sha256(bundle.read_bytes()).hexdigest()
         remote = path + '/.local/incoming-' + uuid.uuid4().hex + '.bundle'
         subprocess.check_call(ssh + ['mkdir -p ' + shlex.quote(path + '/.local')])

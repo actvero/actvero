@@ -10,7 +10,11 @@ from app.core.database import Base
 class AuditEvent(Base):
     __tablename__ = "audit_events"
     __table_args__ = (
-        CheckConstraint("(actor_id IS NULL) <> (application_id IS NULL)", name="ck_audit_actor"),
+        CheckConstraint(
+            "((actor_id IS NULL) <> (application_id IS NULL)) OR "
+            "(action = 'directory.sync.auto' AND actor_id IS NULL AND application_id IS NULL)",
+            name="ck_audit_actor",
+        ),
     )
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     tenant_id: Mapped[UUID] = mapped_column(ForeignKey("tenants.id"), index=True)

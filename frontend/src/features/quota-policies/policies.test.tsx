@@ -43,7 +43,8 @@ const base: Policy = {
   name: '标准额度',
   is_default: true,
   mode: 'limited',
-  rules: [{ kind: 'fixed_hours', hours: 5, points: '1000' }],
+  scope: { audience: 'organization', member_ids: [], department_grants: [] },
+  rules: [{ kind: 'fixed_hours', name: '', hours: 5, points: '1000' }],
   archived: false,
   version: 1,
   created_at: '2026-09-25T00:00:00Z',
@@ -53,6 +54,7 @@ const unlimited: Policy = {
   ...base,
   id: 'unlimited',
   name: '团队不限额',
+  scope: { audience: 'manual', member_ids: [], department_grants: [] },
   is_default: false,
   mode: 'unlimited',
   rules: [],
@@ -95,6 +97,7 @@ it('keeps decimal and zero limits explicit and discards hidden limits in unlimit
   expect(policySchema.safeParse(fresh).success).toBe(true)
   expect(policyInput(fresh)).toEqual({
     name: '不限额',
+    scope: { audience: 'manual', member_ids: [], department_grants: [] },
     mode: 'unlimited',
     is_default: false,
     rules: [],
@@ -112,7 +115,9 @@ it('creates a reusable unlimited policy without member selection or priority fie
   )
   const saved = vi.fn()
   await show(<PolicyEditor isDefault={false} close={vi.fn()} saved={saved} />)
-  await page.getByRole('textbox', { name: '名称' }).fill('团队不限额')
+  await page
+    .getByRole('textbox', { name: '策略名称', exact: true })
+    .fill('团队不限额')
   await page.getByRole('combobox', { name: '额度方式' }).click()
   await page.getByRole('option', { name: '不限额度', exact: true }).click()
   await expect
@@ -127,8 +132,50 @@ it('creates a reusable unlimited policy without member selection or priority fie
   await page.getByRole('button', { name: '保存', exact: true }).click()
   await expect.poll(() => saved.mock.calls.length).toBe(1)
   expect(sent).toEqual([
-    { name: '团队不限额', is_default: false, mode: 'unlimited', rules: [] },
+    {
+      name: '团队不限额',
+      is_default: false,
+      mode: 'unlimited',
+      rules: [],
+      scope: { audience: 'manual', member_ids: [], department_grants: [] },
+    },
   ])
+})
+
+it('两个周期可以使用不同名称，并在同一次保存中共用一个策略范围', async () => {
+  const sent: unknown[] = []
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      sent.push(JSON.parse(String(init?.body)))
+      return Response.json(base)
+    })
+  )
+  await show(
+    <PolicyEditor policy={base} isDefault close={vi.fn()} saved={vi.fn()} />
+  )
+  await page.getByRole('textbox', { name: '额度名称' }).fill('短时体验')
+  await page.getByRole('button', { name: '7 天额度' }).click()
+  await page.getByRole('textbox', { name: '额度名称' }).nth(1).fill('每周研发')
+  await page.getByRole('textbox', { name: '积分上限' }).nth(1).fill('1200')
+  await expect
+    .element(page.getByRole('combobox', { name: '适用范围' }))
+    .toBeVisible()
+  await page.getByRole('combobox', { name: '适用范围' }).click()
+  await page.getByRole('option', { name: '仅管理员' }).click()
+  await page.getByRole('button', { name: '保存', exact: true }).click()
+  await expect.poll(() => sent.length).toBe(1)
+  expect(sent[0]).toMatchObject({
+    scope: {
+      audience: 'administrators',
+      member_ids: [],
+      department_grants: [],
+    },
+    rules: [
+      { name: '短时体验', hours: 5, points: '1000' },
+      { name: '每周研发', hours: 168, points: '1200' },
+    ],
+  })
 })
 
 it('shows inherited and assigned policies and saves a versioned member assignment', async () => {
@@ -156,12 +203,28 @@ it('shows inherited and assigned policies and saves a versioned member assignmen
               status: 'active',
               avatar_url: null,
               assigned: assigned ? unlimited : null,
+              source: assigned ? 'assigned' : 'default',
               assignment_version: assigned ? 4 : 3,
               selected: assigned ? unlimited : base,
               rules: assigned ? [] : base.rules,
             },
+            {
+              member_id: 'member-two',
+              name: '跨部门成员',
+              role: 'member',
+              status: 'active',
+              source: 'scope',
+              selected: null,
+              assigned: null,
+              matched_policies: [
+                { ...base, id: 'team', name: '研发额度', is_default: false },
+                unlimited,
+              ],
+              assignment_version: 0,
+              rules: [],
+            },
           ],
-          total: 1,
+          total: 2,
           enforcement: 'active',
         })
       }
@@ -176,7 +239,7 @@ it('shows inherited and assigned policies and saves a versioned member assignmen
         })
       if (url.endsWith('/llm/point-conversion'))
         return Response.json({ conversion: null })
-      if (url.includes('/members/member-one/quota'))
+      if (url.endsWith('/quota') && url.includes('/members/'))
         return Response.json({
           status: 'unlimited',
           policy: { name: unlimited.name },
@@ -202,6 +265,9 @@ it('shows inherited and assigned policies and saves a versioned member assignmen
     .getByRole('button', { name: 'Close', exact: true })
     .click()
   await page.getByRole('tab', { name: '成员分配' }).click()
+  const overlap = page.getByRole('row').filter({ hasText: '跨部门成员' })
+  await expect.element(overlap).toHaveTextContent('研发额度、团队不限额')
+  await expect.element(overlap).toHaveTextContent('当前按「团队不限额」计算')
   await expect
     .element(page.getByText('继承组织默认', { exact: true }))
     .toBeVisible()
@@ -210,7 +276,11 @@ it('shows inherited and assigned policies and saves a versioned member assignmen
   await expect.element(page.getByText('没有匹配的单独分配成员')).toBeVisible()
   await page.getByRole('combobox', { name: '成员范围' }).click()
   await page.getByRole('option', { name: '全部成员', exact: true }).click()
-  await page.getByRole('button', { name: '分配策略', exact: true }).click()
+  await page
+    .getByRole('row')
+    .filter({ hasText: '测试成员' })
+    .getByRole('button', { name: '分配策略', exact: true })
+    .click()
   await page.getByRole('radio', { name: /团队不限额/ }).click()
   await page.getByRole('button', { name: '保存分配', exact: true }).click()
   await expect.element(page.getByRole('dialog')).not.toBeInTheDocument()
@@ -255,7 +325,9 @@ it('keeps the member assignment dialog open when a concurrent change is rejected
         status: 'active',
         avatar_url: null,
         assigned: null,
+        source: 'default',
         selected: base,
+        matched_policies: [base],
         assignment_version: 2,
         rules: base.rules,
       }}
@@ -299,7 +371,9 @@ it('lets a paused member return to inheritance without granting another policy',
         status: 'paused',
         avatar_url: null,
         assigned: unlimited,
+        source: 'assigned',
         selected: unlimited,
+        matched_policies: [unlimited],
         assignment_version: 5,
         rules: [],
       }}
@@ -312,7 +386,7 @@ it('lets a paused member return to inheritance without granting another policy',
   await expect
     .element(page.getByRole('button', { name: '保存分配' }))
     .toBeDisabled()
-  await page.getByRole('radio', { name: '继承组织默认策略' }).click()
+  await page.getByRole('radio', { name: '按范围自动匹配' }).click()
   await page.getByRole('button', { name: '保存分配' }).click()
   await expect.element(page.getByRole('dialog')).not.toBeInTheDocument()
   expect(sent).toEqual([{ policy_id: null, version: 5 }])

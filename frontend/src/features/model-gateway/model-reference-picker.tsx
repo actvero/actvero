@@ -1,14 +1,9 @@
-import { useState } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
 import {
   useCanEditModelPricing,
   useModelPricing,
 } from '@newapi/features/model-pricing/api'
-import { toast } from 'sonner'
-import { messageOf } from '@/lib/api'
 import { Separator } from '@/components/ui/separator'
 import { RequestError } from '@/components/request-state'
-import { useOrganization } from '@/features/auth/session'
 import { ReferenceCreate } from '@/features/model-catalog/reference-create'
 import type { ReferenceModel } from '@/features/model-catalog/reference-models'
 import { planParameterFill } from './parameter-reference'
@@ -23,19 +18,15 @@ export function ModelReferencePicker({
   model,
   initialSearch,
   current,
-  saved,
   close,
   restoreFocus,
   pricingDirty,
   onParameters,
   onPricing,
-  onOverwriteParameters,
-  onOverwritePricing,
 }: {
   model: string
   initialSearch: string
   current: ParameterValues
-  saved?: ParameterValues
   close: () => void
   restoreFocus?: () => void
   pricingDirty?: boolean
@@ -44,16 +35,7 @@ export function ModelReferencePicker({
     reference: ReferenceModel
   ) => void
   onPricing?: (draft: ReferencePricingDraft) => void
-  onOverwriteParameters: (
-    changes: Partial<ParameterValues>,
-    reference: ReferenceModel
-  ) => Promise<void>
-  onOverwritePricing?: (draft: ReferencePricingDraft) => Promise<void>
 }) {
-  const queryClient = useQueryClient()
-  const { organization } = useOrganization()
-  const [pending, setPending] = useState(false)
-  const [error, setError] = useState<Error>()
   const canEditPricing = useCanEditModelPricing()
   const priceQuery = useModelPricing([model], !!onPricing)
   const currentPrice = priceQuery.data?.entries.find(
@@ -75,72 +57,16 @@ export function ModelReferencePicker({
           ? `输入 USD ${effective.ModelRatio * 2} / 百万 Token${typeof effective.CompletionRatio === 'number' ? `，输出 USD ${effective.ModelRatio * 2 * effective.CompletionRatio} / 百万 Token` : ''}`
           : '未配置'
 
-  async function persistOverwrite(
-    plan: ReturnType<typeof planParameterFill>,
-    reference: ReferenceModel,
-    price: ReferencePricingDraft | null
-  ) {
-    if (pending) return
-    setPending(true)
-    setError(undefined)
-    let parametersSaved = false
-    let savingPrice = false
-    try {
-      if (plan.count) {
-        await onOverwriteParameters(plan.changes, reference)
-        parametersSaved = true
-      }
-      if (price && onOverwritePricing) {
-        savingPrice = true
-        await onOverwritePricing(price)
-      }
-      toast.success('已覆盖并保存远程资料')
-      close()
-    } catch (failure) {
-      const context = savingPrice
-        ? parametersSaved
-          ? '模型参数已保存，定价保存失败。'
-          : '定价保存失败。'
-        : '模型参数保存失败。'
-      setError(new Error(context + messageOf(failure)))
-      if (savingPrice) await priceQuery.refetch()
-    } finally {
-      setPending(false)
-      if (parametersSaved || savingPrice) {
-        void queryClient.invalidateQueries({
-          queryKey: ['model-gateway', organization.tenant_id],
-          predicate: ({ queryKey }) =>
-            [
-              'publication-preview',
-              'publication-status',
-              '/publication?model=' + encodeURIComponent(model),
-            ].includes(String(queryKey[2])),
-        })
-      }
-    }
-  }
-
   return (
     <ReferenceCreate
       initialSearch={initialSearch}
       returnLabel={model}
       close={close}
       restoreFocus={restoreFocus}
-      pending={pending}
-      footer={
-        error ? (
-          <RequestError error={error} />
-        ) : pending ? (
-          <span role='status'>正在保存远程资料…</span>
-        ) : saved ? (
-          '填入写入草稿，覆盖后直接生效。'
-        ) : (
-          '应用到草稿，保存后生效。'
-        )
-      }
+      footer='应用到草稿，保存模型后生效。'
       preview={(reference) => {
         const fill = planParameterFill(current, reference)
-        const overwrite = planParameterFill(saved ?? current, reference, true)
+        const overwrite = planParameterFill(current, reference, true)
         const quote = referencePricing(reference, currentPrice)
         const priceDraft =
           onPricing && canEditPricing && !priceQuery.isError
@@ -161,16 +87,8 @@ export function ModelReferencePicker({
             {
               label: '覆盖已有值',
               variant: 'outline',
-              enabled:
-                !pricePending &&
-                (saved
-                  ? overwrite.count > 0 || !!priceDraft
-                  : overwrite.rows.some((row) => row.action === '覆盖')),
-              apply: () => {
-                if (saved)
-                  void persistOverwrite(overwrite, reference, priceDraft)
-                else apply(overwrite, priceDraft)
-              },
+              enabled: !pricePending && (overwrite.count > 0 || !!priceDraft),
+              apply: () => apply(overwrite, priceDraft),
             },
             {
               label: '填入空白',

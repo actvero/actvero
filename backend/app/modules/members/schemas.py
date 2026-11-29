@@ -4,6 +4,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, SecretStr, StringConstraints
 
+from app.modules.auth.schemas import Username
+
 
 class MemberView(BaseModel):
     id: UUID
@@ -66,7 +68,8 @@ class MemberCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
     request_id: UUID
     name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
-    email: EmailStr
+    username: Username | None = None
+    email: EmailStr | None = None
     role: Literal["administrator", "member"] = "member"
     password: SecretStr = Field(min_length=12, max_length=128)
 

@@ -19,6 +19,10 @@ Actvero 提供 Web 管理后台、模型与工具访问接口，以及桌面客�
 
 模型操作的实际可用范围取决于供应商、模型、渠道绑定和管理员配置。不同接口支持的参数与媒体格式见对应文档。
 
+新安装可在「系统设置 → 身份与登录」接入 Casdoor 或兼容 OIDC 的企业账号。每个 Actvero 组织可绑定一个 Casdoor 组织，默认由管理员选人开通，也可启用全员开通。接入通讯录后可手动核对变更。需要自动跟进成员状态与部门变动时，可另行设置同步间隔或每日执行时间。[企业登录与首次入组](docs/IDENTITY-FLOW.md#企业登录与首次入组) · [同步通讯录](docs/IDENTITY-FLOW.md#casdoor-通讯录同步)
+
+已有 Keycloak 实例升级时请使用 `make up` 保持原登录方式。切换内置账号前，请先完成[迁移预检与备份](docs/IDENTITY-FLOW.md#从-keycloak-迁移)。
+
 ## 平台与桌面端
 
 平台负责团队资源的配置、授权、版本分发和用量记录。Actvero 桌面端负责本地工作区、会话与任务执行，两者分别维护。
@@ -48,9 +52,9 @@ sh scripts/docker-env.sh
 docker compose up --build -d --wait --wait-timeout 240
 ```
 
-打开 **http://127.0.0.1:5194/console**，按页面引导创建组织与首位管理员，然后登录控制台。
+打开 **http://127.0.0.1:5194/console**，填写组织名称、管理员姓名、用户名和密码，创建管理员账号后即可登录控制台。
 
-启动脚本会生成独立随机凭据并保存在被 Git 忽略的 `.env` 中，已有文件不会被覆盖。首次构建需要下载依赖。应用、PostgreSQL、Keycloak、New API 模型网关和开发邮件服务由 Compose 一起启动；数据库迁移服务成功退出属于正常状态。
+启动脚本会生成独立随机凭据并保存在被 Git 忽略的 `.env` 中，已有文件不会被覆盖。首次构建需要下载依赖。应用、PostgreSQL、New API 模型网关和开发邮件服务由 Compose 一起启动；数据库迁移服务成功退出属于正常状态。
 
 模型网关由各组织独立管理渠道、模型和价格，多个组织共用一个网关实例。也可清空 `COMPOSE_PROFILES` 并配置外部网关地址与服务凭据，见 [网关部署说明](integrations/newapi/README.md)。
 
@@ -84,7 +88,7 @@ scripts/       环境、构建、迁移、运维与验证工具
 docs/          使用文档、架构和接口契约
 ```
 
-后端使用 Python、FastAPI、SQLAlchemy、PostgreSQL 和 Alembic；前端使用 React、TypeScript、Vite、shadcn/Radix、Tailwind CSS 和 TanStack。身份认证由 Keycloak 提供，模型适配复用 LiteLLM SDK，MCP 集成复用 FastMCP。具体版本以锁文件和 Dockerfile 为准。
+后端使用 Python、FastAPI、SQLAlchemy、PostgreSQL 和 Alembic；前端使用 React、TypeScript、Vite、shadcn/Radix、Tailwind CSS 和 TanStack。新实例使用 Actvero 自带的账号认证，模型适配复用 LiteLLM SDK，MCP 集成复用 FastMCP。具体版本以锁文件和 Dockerfile 为准。
 
 ## 本地开发
 

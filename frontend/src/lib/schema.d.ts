@@ -943,6 +943,176 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/enterprise/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Callback */
+        get: operations["callback_api_v1_auth_enterprise_callback_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/enterprise/option": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Option */
+        get: operations["option_api_v1_auth_enterprise_option_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/enterprise/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start */
+        post: operations["start_api_v1_auth_enterprise_start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/local/.well-known/openid-configuration": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Discovery */
+        get: operations["discovery_api_v1_auth_local__well_known_openid_configuration_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/local/authorize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Authorize */
+        get: operations["authorize_api_v1_auth_local_authorize_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/local/continue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Continue Login */
+        post: operations["continue_login_api_v1_auth_local_continue_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/local/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Login */
+        post: operations["login_api_v1_auth_local_login_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/local/mail-action": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Complete Mail */
+        post: operations["complete_mail_api_v1_auth_local_mail_action_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/local/recover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Recover */
+        post: operations["recover_api_v1_auth_local_recover_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/local/verify-email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify Contact */
+        post: operations["verify_contact_api_v1_auth_local_verify_email_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/login": {
         parameters: {
             query?: never;
@@ -1906,6 +2076,92 @@ export interface paths {
         };
         /** Direct Members */
         get: operations["direct_members_api_v1_enterprises__tenant_id__departments__department_id__members_get"];
+        put?: never;
+        /** Add Direct Members */
+        post: operations["add_direct_members_api_v1_enterprises__tenant_id__departments__department_id__members_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/enterprises/{tenant_id}/directory/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apply */
+        post: operations["apply_api_v1_enterprises__tenant_id__directory_apply_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/enterprises/{tenant_id}/directory/binding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Binding */
+        get: operations["binding_api_v1_enterprises__tenant_id__directory_binding_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/enterprises/{tenant_id}/directory/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Available */
+        get: operations["available_api_v1_enterprises__tenant_id__directory_candidates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/enterprises/{tenant_id}/directory/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview */
+        post: operations["preview_api_v1_enterprises__tenant_id__directory_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/enterprises/{tenant_id}/directory/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sources */
+        get: operations["sources_api_v1_enterprises__tenant_id__directory_sources_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6912,6 +7168,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/enterprise-login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Settings */
+        get: operations["settings_api_v1_platform_enterprise_login_get"];
+        /** Save */
+        put: operations["save_api_v1_platform_enterprise_login_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/enterprise-login/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Test Connection */
+        post: operations["test_connection_api_v1_platform_enterprise_login_test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/logo": {
         parameters: {
             query?: never;
@@ -10226,6 +10517,11 @@ export interface components {
              */
             sort_order: number;
         };
+        /** DepartmentMemberAddition */
+        DepartmentMemberAddition: {
+            /** Member Ids */
+            member_ids: string[];
+        };
         /** DepartmentMemberPage */
         DepartmentMemberPage: {
             /** Items */
@@ -10242,9 +10538,12 @@ export interface components {
         };
         /** DepartmentMemberView */
         DepartmentMemberView: {
-            /** Is Primary */
-            is_primary: boolean;
             member: components["schemas"]["MemberView"];
+        };
+        /** DepartmentMembersAdded */
+        DepartmentMembersAdded: {
+            /** Added */
+            added: number;
         };
         /** DepartmentScopeMember */
         DepartmentScopeMember: {
@@ -11085,6 +11384,126 @@ export interface components {
             /** Voice */
             voice: string;
         };
+        /** DirectoryApplied */
+        DirectoryApplied: {
+            /** Applied */
+            applied: number;
+        };
+        /** DirectoryBinding */
+        DirectoryBinding: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "selected" | "all";
+            /** Owner */
+            owner: string;
+        };
+        /** DirectoryCandidate */
+        DirectoryCandidate: {
+            /** Departments */
+            departments: string[];
+            /** Name */
+            name: string;
+            /** Subject */
+            subject: string;
+            /** Username */
+            username: string;
+        };
+        /** DirectoryCandidates */
+        DirectoryCandidates: {
+            /** Departments */
+            departments: {
+                [key: string]: string;
+            };
+            /** People */
+            people: components["schemas"]["DirectoryCandidate"][];
+        };
+        /** DirectoryChange */
+        DirectoryChange: {
+            /** Add */
+            add?: string[];
+            /** Detail */
+            detail: string;
+            /** Key */
+            key: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "department_create" | "department_update" | "member_add" | "member_update" | "member_pause" | "review";
+            /** Name */
+            name: string;
+            /** Parent */
+            parent?: string | null;
+            /** Remove */
+            remove?: string[];
+            /**
+             * Rename
+             * @default false
+             */
+            rename: boolean;
+            /** Version */
+            version?: number | null;
+        };
+        /** DirectoryConfirmation */
+        DirectoryConfirmation: {
+            /** Owner */
+            owner?: string | null;
+            /** Subjects */
+            subjects?: string[] | null;
+            /**
+             * Ticket
+             * Format: password
+             */
+            ticket: string;
+        };
+        /** DirectoryPreview */
+        DirectoryPreview: {
+            /** Changes */
+            changes: components["schemas"]["DirectoryChange"][];
+            /** Department Names */
+            department_names: {
+                [key: string]: string;
+            };
+            /** Departments */
+            departments: number;
+            /** People */
+            people: number;
+            /** Ticket */
+            ticket: string;
+        };
+        /** DirectorySchedule */
+        DirectorySchedule: {
+            /**
+             * Daily At
+             * @default 02:00
+             */
+            daily_at: string;
+            /**
+             * Enabled
+             * @default false
+             */
+            enabled: boolean;
+            /**
+             * Frequency
+             * @default interval
+             * @enum {string}
+             */
+            frequency: "interval" | "daily";
+            /**
+             * Interval Minutes
+             * @default 15
+             */
+            interval_minutes: number;
+        };
+        /** DirectorySelection */
+        DirectorySelection: {
+            /** Owner */
+            owner?: string | null;
+            /** Subjects */
+            subjects?: string[] | null;
+        };
         /** DiscoveryView */
         DiscoveryView: {
             /** Candidates */
@@ -11469,6 +11888,142 @@ export interface components {
              * Format: uuid
              */
             tenant_id: string;
+        };
+        /** EnterpriseConfig */
+        EnterpriseConfig: {
+            /** Client Id */
+            client_id: string;
+            /**
+             * Default Login
+             * @default local
+             * @enum {string}
+             */
+            default_login: "local" | "enterprise";
+            /**
+             * Enabled
+             * @default false
+             */
+            enabled: boolean;
+            /** Enrollment Modes */
+            enrollment_modes?: {
+                [key: string]: "selected" | "all";
+            };
+            /** Issuer */
+            issuer: string;
+            /** Mappings */
+            mappings: {
+                [key: string]: string;
+            };
+            /**
+             * Name
+             * @default Casdoor
+             */
+            name: string;
+            /**
+             * Organization Claim
+             * @default owner
+             */
+            organization_claim: string;
+            /**
+             * Preset
+             * @default casdoor
+             * @enum {string}
+             */
+            preset: "casdoor" | "oidc";
+        };
+        /** EnterpriseOption */
+        EnterpriseOption: {
+            /**
+             * Linked
+             * @default false
+             */
+            linked: boolean;
+            /** Name */
+            name?: string | null;
+        };
+        /** EnterpriseSettings */
+        EnterpriseSettings: {
+            config: components["schemas"]["EnterpriseConfig"] | null;
+            /** Directory Client Id */
+            directory_client_id?: string | null;
+            /**
+             * Directory Enabled
+             * @default false
+             */
+            directory_enabled: boolean;
+            directory_schedule?: components["schemas"]["DirectorySchedule"];
+            /** Redirect Uri */
+            redirect_uri: string;
+            /** Tenants */
+            tenants: components["schemas"]["EnterpriseTenant"][];
+        };
+        /** EnterpriseStart */
+        EnterpriseStart: {
+            /** Password */
+            password?: string | null;
+            /** Ticket */
+            ticket?: string | null;
+        };
+        /** EnterpriseTenant */
+        EnterpriseTenant: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /** EnterpriseUpdate */
+        EnterpriseUpdate: {
+            /** Client Id */
+            client_id: string;
+            /** Client Secret */
+            client_secret?: string | null;
+            /**
+             * Default Login
+             * @default local
+             * @enum {string}
+             */
+            default_login: "local" | "enterprise";
+            /** Directory Client Id */
+            directory_client_id?: string | null;
+            /** Directory Client Secret */
+            directory_client_secret?: string | null;
+            /** Directory Enabled */
+            directory_enabled?: boolean | null;
+            directory_schedule?: components["schemas"]["DirectorySchedule"] | null;
+            /**
+             * Enabled
+             * @default false
+             */
+            enabled: boolean;
+            /** Enrollment Modes */
+            enrollment_modes?: {
+                [key: string]: "selected" | "all";
+            };
+            /** Issuer */
+            issuer: string;
+            /** Mappings */
+            mappings: {
+                [key: string]: string;
+            };
+            /**
+             * Name
+             * @default Casdoor
+             */
+            name: string;
+            /**
+             * Organization Claim
+             * @default owner
+             */
+            organization_claim: string;
+            /**
+             * Preset
+             * @default casdoor
+             * @enum {string}
+             */
+            preset: "casdoor" | "oidc";
         };
         /** EstimateItem */
         EstimateItem: {
@@ -12215,6 +12770,11 @@ export interface components {
              * @constant
              */
             kind: "fixed_hours";
+            /**
+             * Name
+             * @default
+             */
+            name: string;
             /** Points */
             points: string;
         };
@@ -13502,6 +14062,23 @@ export interface components {
             /** Output */
             output?: number | null;
         };
+        /** LocalLogin */
+        LocalLogin: {
+            /** New Password */
+            new_password?: string | null;
+            /**
+             * Password
+             * Format: password
+             */
+            password: string;
+            /**
+             * Ticket
+             * Format: password
+             */
+            ticket: string;
+            /** Username */
+            username: string;
+        };
         /** LogicalCallView */
         LogicalCallView: {
             /** Amount */
@@ -13602,6 +14179,24 @@ export interface components {
              */
             state: string;
         };
+        /** LoginResult */
+        LoginResult: {
+            /**
+             * Change Password
+             * @default false
+             */
+            change_password: boolean;
+            /** Url */
+            url?: string | null;
+        };
+        /** LoginTicket */
+        LoginTicket: {
+            /**
+             * Ticket
+             * Format: password
+             */
+            ticket: string;
+        };
         /** LogoutSession */
         LogoutSession: {
             /**
@@ -13610,6 +14205,21 @@ export interface components {
              * @description 所属设备的续期凭据；仅退出时可使用已轮换或过期版本。
              */
             refresh_token: string;
+        };
+        /** MailAction */
+        MailAction: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "reset" | "activate" | "verify";
+            /** Password */
+            password?: string | null;
+            /**
+             * Ticket
+             * Format: password
+             */
+            ticket: string;
         };
         /** MailRecipient */
         MailRecipient: {
@@ -14363,11 +14973,8 @@ export interface components {
         };
         /** MemberCreate */
         MemberCreate: {
-            /**
-             * Email
-             * Format: email
-             */
-            email: string;
+            /** Email */
+            email?: string | null;
             /** Name */
             name: string;
             /**
@@ -14386,6 +14993,8 @@ export interface components {
              * @enum {string}
              */
             role: "administrator" | "member";
+            /** Username */
+            username?: string | null;
         };
         /** MemberCreated */
         MemberCreated: {
@@ -14400,8 +15009,6 @@ export interface components {
         MemberDepartments: {
             /** Department Ids */
             department_ids?: string[];
-            /** Primary Department Id */
-            primary_department_id?: string | null;
             /** Version */
             version: number;
         };
@@ -14557,6 +15164,8 @@ export interface components {
             avatar_url?: string | null;
             /** Email */
             email: string | null;
+            /** Matched Policies */
+            matched_policies: components["schemas"]["PolicyMatch"][];
             /**
              * Member Id
              * Format: uuid
@@ -14569,6 +15178,11 @@ export interface components {
             /** Rules */
             rules: components["schemas"]["FixedHours"][];
             selected: components["schemas"]["PolicyMatch"] | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "assigned" | "scope" | "default" | "none";
             /**
              * Status
              * @enum {string}
@@ -16514,6 +17128,7 @@ export interface components {
             name: string;
             /** Rules */
             rules?: components["schemas"]["FixedHours"][];
+            scope?: components["schemas"]["QuotaPolicyScope"] | null;
         };
         /** QuotaPolicyListItem */
         QuotaPolicyListItem: {
@@ -16542,6 +17157,7 @@ export interface components {
             name: string;
             /** Rules */
             rules: components["schemas"]["FixedHours"][];
+            scope: components["schemas"]["QuotaPolicyScope"];
             /**
              * Updated At
              * Format: date-time
@@ -16567,6 +17183,18 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** QuotaPolicyScope */
+        QuotaPolicyScope: {
+            /**
+             * Audience
+             * @enum {string}
+             */
+            audience: "organization" | "administrators" | "selected" | "manual";
+            /** Department Grants */
+            department_grants?: components["schemas"]["DepartmentGrant"][];
+            /** Member Ids */
+            member_ids?: string[];
+        };
         /** QuotaPolicyUpdate */
         QuotaPolicyUpdate: {
             /**
@@ -16584,6 +17212,7 @@ export interface components {
             name: string;
             /** Rules */
             rules?: components["schemas"]["FixedHours"][];
+            scope?: components["schemas"]["QuotaPolicyScope"] | null;
             /** Version */
             version: number;
         };
@@ -16612,6 +17241,7 @@ export interface components {
             name: string;
             /** Rules */
             rules: components["schemas"]["FixedHours"][];
+            scope: components["schemas"]["QuotaPolicyScope"];
             /**
              * Updated At
              * Format: date-time
@@ -16633,6 +17263,20 @@ export interface components {
             status: "active" | "unlimited" | "unconfigured";
             /** Windows */
             windows: components["schemas"]["WindowView"][];
+        };
+        /** QuotaWindowRule */
+        QuotaWindowRule: {
+            /** Hours */
+            hours: number;
+            /**
+             * Kind
+             * @constant
+             */
+            kind: "fixed_hours";
+            /** Name */
+            name: string;
+            /** Points */
+            points: string;
         };
         /** QuoteItem */
         QuoteItem: {
@@ -16902,6 +17546,11 @@ export interface components {
             };
             /** Version */
             version: number;
+        };
+        /** Recovery */
+        Recovery: {
+            /** Username */
+            username: string;
         };
         /**
          * ReferenceCatalog
@@ -17831,6 +18480,16 @@ export interface components {
             /** Csrf */
             csrf: string;
             /**
+             * Email Verified
+             * @default false
+             */
+            email_verified: boolean;
+            /**
+             * Has Login Password
+             * @default true
+             */
+            has_login_password: boolean;
+            /**
              * Instance Administrator
              * @default false
              */
@@ -17839,6 +18498,11 @@ export interface components {
             invitation_hours: number | null;
             /** Invitations Enabled */
             invitations_enabled: boolean;
+            /**
+             * Local Login
+             * @default false
+             */
+            local_login: boolean;
             organization?: components["schemas"]["EnterpriseAccess"] | null;
             /** Organizations */
             organizations?: components["schemas"]["EnterpriseAccess"][];
@@ -17883,6 +18547,8 @@ export interface components {
             /** Setup Complete */
             setup_complete: boolean;
             user?: components["schemas"]["UserView"] | null;
+            /** Username */
+            username?: string | null;
         };
         /** SettlementPage */
         SettlementPage: {
@@ -17947,11 +18613,8 @@ export interface components {
         };
         /** SetupRegistration */
         SetupRegistration: {
-            /**
-             * Email
-             * Format: email
-             */
-            email: string;
+            /** Email */
+            email?: string | null;
             /** Name */
             name: string;
             /** Organization Name */
@@ -17961,6 +18624,8 @@ export interface components {
              * Format: password
              */
             password: string;
+            /** Username */
+            username?: string | null;
         };
         /** SetupResult */
         SetupResult: {
@@ -19126,6 +19791,8 @@ export interface components {
             hours: number | null;
             /** Kind */
             kind: string | null;
+            /** Name */
+            name?: string | null;
             /** Points */
             points: string | null;
             /** Remaining */
@@ -19151,10 +19818,7 @@ export interface components {
             reserved: string;
             /** Resets At */
             resets_at: string | null;
-            /** Rule */
-            rule: {
-                [key: string]: unknown;
-            };
+            rule: components["schemas"]["QuotaWindowRule"];
             /** Started At */
             started_at: string | null;
             /** Used */
@@ -21982,12 +22646,276 @@ export interface operations {
             };
         };
     };
+    callback_api_v1_auth_enterprise_callback_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            307: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    option_api_v1_auth_enterprise_option_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnterpriseOption"];
+                };
+            };
+        };
+    };
+    start_api_v1_auth_enterprise_start_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnterpriseStart"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasswordAction"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    discovery_api_v1_auth_local__well_known_openid_configuration_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
+            };
+        };
+    };
+    authorize_api_v1_auth_local_authorize_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            307: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    continue_login_api_v1_auth_local_continue_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginTicket"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    login_api_v1_auth_local_login_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LocalLogin"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    complete_mail_api_v1_auth_local_mail_action_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MailAction"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasswordAction"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recover_api_v1_auth_local_recover_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Recovery"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Message"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verify_contact_api_v1_auth_local_verify_email_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Message"];
+                };
+            };
+        };
+    };
     login_api_v1_auth_login_get: {
         parameters: {
             query?: {
                 next?: string;
                 switch?: boolean;
                 flow?: string | null;
+                method?: "local" | null;
             };
             header?: never;
             path?: never;
@@ -26143,6 +27071,205 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DepartmentMemberPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_direct_members_api_v1_enterprises__tenant_id__departments__department_id__members_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+                department_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DepartmentMemberAddition"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DepartmentMembersAdded"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    apply_api_v1_enterprises__tenant_id__directory_apply_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DirectoryConfirmation"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DirectoryApplied"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    binding_api_v1_enterprises__tenant_id__directory_binding_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DirectoryBinding"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    available_api_v1_enterprises__tenant_id__directory_candidates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DirectoryCandidates"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_api_v1_enterprises__tenant_id__directory_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DirectorySelection"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DirectoryPreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sources_api_v1_enterprises__tenant_id__directory_sources_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
                 };
             };
             /** @description Validation Error */
@@ -37787,6 +38914,92 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReleaseView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    settings_api_v1_platform_enterprise_login_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnterpriseSettings"];
+                };
+            };
+        };
+    };
+    save_api_v1_platform_enterprise_login_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnterpriseUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnterpriseSettings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    test_connection_api_v1_platform_enterprise_login_test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnterpriseConfig"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Message"];
                 };
             };
             /** @description Validation Error */

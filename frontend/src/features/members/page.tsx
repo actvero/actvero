@@ -16,6 +16,7 @@ import { RequestError, LoadingState } from '@/components/request-state'
 import { UserAvatar } from '@/components/user-avatar'
 import { useOrganization } from '@/features/auth/session'
 import { AddMemberDialog } from './add-member-dialog'
+import { DirectorySyncDialog } from './directory-dialog'
 import { InviteDialog, InvitationAction } from './invitation-dialog'
 import { roleName, roleOptions, states } from './labels'
 import { MemberDetails } from './member-details'
@@ -189,6 +190,7 @@ export function MembersPage() {
       title='成员管理'
       action={
         <div className='flex flex-wrap gap-2'>
+          {session.local_login && <DirectorySyncDialog />}
           <Button
             variant='outline'
             disabled={!session.invitations_enabled}

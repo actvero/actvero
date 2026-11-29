@@ -35,16 +35,22 @@ const columns: ColumnDef<MemberMatch>[] = [
   },
   {
     id: 'policy',
-    header: '生效策略',
+    header: '匹配策略',
     cell: ({ row: { original: m } }) =>
       m.selected ? (
-        m.assigned ? (
+        m.source === 'scope' ? (
+          <span>{m.selected.name} · 范围匹配</span>
+        ) : m.source === 'assigned' || (!m.source && m.assigned) ? (
           m.selected.name
         ) : (
           <span className='text-muted-foreground'>继承组织默认</span>
         )
+      ) : m.matched_policies?.length > 1 ? (
+        <span className='whitespace-normal'>
+          {m.matched_policies.map((policy) => policy.name).join('、')}
+        </span>
       ) : (
-        '未配置'
+        '无适用策略'
       ),
   },
   {
@@ -55,7 +61,10 @@ const columns: ColumnDef<MemberMatch>[] = [
       row.original.status === 'paused' ? (
         <span className='text-muted-foreground'>成员已暂停调用</span>
       ) : (
-        <MemberUsage memberId={row.original.member_id} />
+        <MemberUsage
+          memberId={row.original.member_id}
+          showPolicy={row.original.matched_policies?.length > 1}
+        />
       ),
   },
   {

@@ -1,5 +1,3 @@
-import base64
-import hashlib
 import secrets
 from dataclasses import dataclass
 from datetime import timedelta
@@ -10,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
+from app.modules.auth.provider import pkce as pkce
 from app.modules.auth.schemas import UserView
 from app.modules.auth.service import COOKIE, digest, now, provider
 from app.modules.desktop.errors import fail
@@ -49,12 +48,6 @@ def native_request(request: Request) -> None:
         or request.headers.get("origin")
     ):
         fail(401, "credential_type_mismatch", "此接口需要独立的桌面登录凭据")
-
-
-def pkce(verifier: str) -> str:
-    return (
-        base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
-    )
 
 
 def device_view(

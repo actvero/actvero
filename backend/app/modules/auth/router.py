@@ -1,7 +1,7 @@
 import logging
 import secrets
 from datetime import timedelta
-from typing import Annotated
+from typing import Annotated, Literal
 from urllib.parse import urlencode
 from uuid import UUID
 
@@ -15,6 +15,8 @@ from joserfc.errors import JoseError
 from sqlalchemy import select
 
 from app.modules.auth.identity import resolve_identity
+from app.modules.auth.local import LocalIdentity
+from app.modules.auth.local_models import LocalAccount
 from app.modules.auth.models import OrganizationOpeningFlow, WebSession
 from app.modules.auth.return_to import login_return_to
 from app.modules.auth.schemas import (
@@ -68,6 +70,7 @@ async def context(request: Request, response: Response, db: DB, browser: Browser
     )
     result = SessionView(
         authenticated=False,
+        local_login=settings.identity_backend == "local",
         csrf=browser.csrf,
         setup_complete=setup_complete,
         invitations_enabled=effective_mail(provider(request), install).invitations_enabled,
@@ -89,12 +92,25 @@ async def context(request: Request, response: Response, db: DB, browser: Browser
             raise HTTPException(401, "登录会话已变化，请刷新后重试")
         session = current
         result.authenticated = True
+        result.email_verified = identity.email_verified
         result.session_policy = session.policy_mode
         result.session_expires_at = deadline(session, settings)
         result.reauthenticate_at = session.absolute_expires_at
         if session.policy_mode == "persistent":
             set_cookie(response, request, request.cookies[settings.session_cookie_name], session)
         result.user = UserView.model_validate(user)
+        if result.local_login:
+            login_account = (
+                await db.execute(
+                    select(LocalAccount.username, LocalAccount.password_hash.is_not(None)).where(
+                        LocalAccount.subject == identity.subject
+                    )
+                )
+            ).one_or_none()
+            result.has_login_password = bool(login_account and login_account[1])
+            result.username = (
+                login_account[0] if login_account and result.has_login_password else None
+            )
         result.platform_operator = (
             await db.scalar(
                 select(PlatformOperator.user_id).where(
@@ -165,7 +181,8 @@ async def context(request: Request, response: Response, db: DB, browser: Browser
             session.tenant_id = selected.tenant_id
             await db.commit()
         result.organization = selected
-        result.account_url = settings.oidc_issuer + "/account/"
+        if settings.identity_backend != "local":
+            result.account_url = settings.oidc_issuer + "/account/"
     await db.commit()
     response.headers["Cache-Control"] = "no-store"
     return result
@@ -198,7 +215,12 @@ async def start_login_attempt(
 
 @router.get("/login", response_class=RedirectResponse)
 async def login(
-    request: Request, db: DB, next: str = "/console", switch: bool = False, flow: UUID | None = None
+    request: Request,
+    db: DB,
+    next: str = "/console",
+    switch: bool = False,
+    flow: UUID | None = None,
+    method: Literal["local"] | None = None,
 ) -> Response:
     next = login_return_to(next)
     await limit(db, address_key(request, "login"), 40, 300)
@@ -213,6 +235,10 @@ async def login(
     url = await start_login_attempt(
         request, session, next, force_login=switch or session.requires_reauth
     )
+    upstream = provider(request)
+    if method is None and isinstance(upstream, LocalIdentity):
+        if upstream.prefers_enterprise(await db.get(Installation, 1)):
+            url += "&method=enterprise"
     if flow_context:
         flow_context.login_state = session.login_state
         flow_context.login_expires_at = session.login_expires_at
@@ -385,6 +411,9 @@ async def callback(request: Request, db: DB) -> Response:
     current.csrf = secrets.token_urlsafe(32)
     if current.identity_id != identity.id:
         current.tenant_id = None
+    if isinstance(upstream, LocalIdentity) and data.get("enterprise_tenant"):
+        current.tenant_id = UUID(data["enterprise_tenant"])
+        tokens["enterprise_auth_time"] = data.get("enterprise_auth_time", 0)
     current.identity_id = identity.id
     current.login_state = None
     current.tokens = provider(request).seal(tokens)

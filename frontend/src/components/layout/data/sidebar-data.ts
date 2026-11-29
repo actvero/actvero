@@ -16,7 +16,8 @@ import type { NavGroup } from '../types'
 
 export function navigation(
   admin: boolean,
-  instanceAdministrator = false
+  instanceAdministrator = false,
+  localLogin = false
 ): NavGroup[] {
   return [
     {
@@ -84,6 +85,9 @@ export function navigation(
                         { title: '品牌形象', url: '/system/general' },
                         { title: '门户设置', url: '/system/portal' },
                         { title: '客户端版本', url: '/system/downloads' },
+                        ...(localLogin
+                          ? [{ title: '身份与登录', url: '/system/identity' }]
+                          : []),
                         { title: 'CLI 接入', url: '/system/cli' },
                         { title: '邮件服务', url: '/system/mail' },
                         { title: '对象存储', url: '/system/storage' },
@@ -120,7 +124,7 @@ export function navigation(
   ]
 }
 
-export function platformNavigation(): NavGroup[] {
+export function platformNavigation(localLogin = false): NavGroup[] {
   return [
     {
       title: '平台运营',
@@ -148,6 +152,9 @@ export function platformNavigation(): NavGroup[] {
           icon: Settings,
           items: [
             { title: '注册与开通', url: '/platform/settings/registration' },
+            ...(localLogin
+              ? [{ title: '身份与登录', url: '/platform/settings/identity' }]
+              : []),
             { title: 'CLI 接入', url: '/platform/settings/cli' },
             { title: '邮件服务', url: '/platform/settings/mail' },
             { title: '对象存储', url: '/platform/settings/storage' },

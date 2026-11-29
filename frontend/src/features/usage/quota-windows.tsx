@@ -37,7 +37,10 @@ export function Points({ value }: { value: string }) {
 }
 
 function windowLabel(w: Window) {
-  return w.rule.kind === 'fixed_hours' ? `${w.rule.hours} 小时` : '每周'
+  return (
+    w.rule.name ||
+    (w.rule.kind === 'fixed_hours' ? `${w.rule.hours} 小时` : '每周')
+  )
 }
 
 export function QuotaWindow({

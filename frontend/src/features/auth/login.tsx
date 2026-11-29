@@ -11,14 +11,16 @@ export function LoginPage() {
   const brand = useBranding()
   const query = useSession()
   const { data, dataUpdatedAt, fetchStatus, isSuccess } = query
-  const { error, next } = useSearch({ from: '/login' })
+  const { error, next, method } = useSearch({ from: '/login' })
+  const localUrl = loginUrl(next) + '&method=local'
+  const startUrl = method === 'local' ? localUrl : loginUrl(next)
   const started = useRef(false)
   const ready = data && (data.setup_complete || data.setup_account_created)
   // A fast focus check can update only dataUpdatedAt before React renders.
   useEffect(() => {
     if (
       ready &&
-      data.registration_mode === 'invite' &&
+      (data.registration_mode === 'invite' || method === 'local') &&
       !data.authenticated &&
       !data.sessionEnded &&
       !error &&
@@ -28,9 +30,18 @@ export function LoginPage() {
       !started.current
     ) {
       started.current = true
-      window.location.replace(loginUrl(next))
+      window.location.replace(startUrl)
     }
-  }, [ready, data, dataUpdatedAt, error, next, isSuccess, fetchStatus])
+  }, [
+    ready,
+    data,
+    dataUpdatedAt,
+    error,
+    method,
+    startUrl,
+    isSuccess,
+    fetchStatus,
+  ])
   if (query.isError)
     return (
       <RequestError error={query.error} retry={() => void query.refetch()} />
@@ -52,15 +63,15 @@ export function LoginPage() {
     return (
       <AuthLayout title='登录已结束' description='重新登录后会返回刚才的页面。'>
         <Button asChild>
-          <a href={loginUrl(next)}>重新登录</a>
+          <a href={startUrl}>重新登录</a>
         </Button>
       </AuthLayout>
     )
-  if (!error && data.registration_mode !== 'invite')
+  if (!error && method !== 'local' && data.registration_mode !== 'invite')
     return (
       <AuthLayout title={`登录 ${data.platform_name}`} description=''>
         <Button asChild>
-          <a href={loginUrl(next)}>登录</a>
+          <a href={startUrl}>登录</a>
         </Button>
         <Button asChild variant='outline'>
           <a href='/organization-onboarding'>
@@ -79,12 +90,21 @@ export function LoginPage() {
     >
       <Alert variant='destructive'>
         <AlertDescription>
-          {error === 'cancelled' ? '登录已取消。' : '登录验证未完成或已过期。'}
+          {error === 'cancelled'
+            ? '登录已取消。'
+            : error === 'enterprise_access'
+              ? '企业账号未获得组织访问权限，请联系组织管理员确认账号已开通且成员状态正常。'
+              : '登录验证未完成或已过期。'}
         </AlertDescription>
       </Alert>
       <Button asChild>
         <a href={loginUrl(next, true)}>重新登录</a>
       </Button>
+      {data.local_login && (
+        <Button asChild variant='link'>
+          <a href={localUrl}>使用本地账号登录</a>
+        </Button>
+      )}
     </AuthLayout>
   )
 }

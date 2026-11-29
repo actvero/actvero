@@ -515,6 +515,7 @@ def window_views(raw: Any) -> list[WindowSnapshotView]:
         rule: dict[str, Any] = window["rule"] if isinstance(window.get("rule"), dict) else {}
         result.append(
             WindowSnapshotView(
+                name=safe_name(rule.get("name"), length=100),
                 kind=safe_code(rule.get("kind")),
                 points=safe_decimal(rule.get("points")),
                 hours=safe_count(rule.get("hours")),

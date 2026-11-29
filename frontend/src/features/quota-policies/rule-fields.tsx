@@ -69,7 +69,24 @@ export function RuleFields({ disabled }: { disabled: boolean }) {
             </Button>
           </CardHeader>
           <CardContent className='flex flex-col gap-4'>
-            <div className='grid gap-4 sm:grid-cols-2'>
+            <div className='grid gap-4 sm:grid-cols-3'>
+              <FormField
+                control={form.control}
+                name={`rules.${i}.name`}
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>额度名称</FormLabel>
+                    <FormControl>
+                      <Input
+                        {...field}
+                        maxLength={100}
+                        placeholder='默认按时长显示'
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
               {r.kind === 'fixed_hours' && (
                 <FormField
                   control={form.control}

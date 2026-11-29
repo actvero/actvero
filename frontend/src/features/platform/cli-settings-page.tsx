@@ -138,8 +138,9 @@ function CliSettingsForm({ saved }: { saved: CliSettings }) {
                 <p className='break-all'>身份服务：{saved.issuer}</p>
                 <p className='break-all'>公共客户端：{saved.client_id}</p>
                 <p>
-                  使用独立公共客户端、PKCE S256
-                  和本机回环回调。已有身份库需单独配置；此页面不会修改身份服务。
+                  使用独立公共客户端、PKCE S256 和本机回环回调。
+                  {!session?.local_login &&
+                    '使用旧版身份服务时，需在该服务登记 CLI 客户端。'}
                 </p>
                 <a
                   className='underline underline-offset-4'

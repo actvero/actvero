@@ -201,6 +201,7 @@ export function MemberDetails({
                       setup: '首次初始化',
                       invitation: '邀请加入',
                       direct: '管理员添加',
+                      enterprise: '企业登录',
                     }[member.source] ?? member.source}
                   </dd>
                   <dt className='text-muted-foreground'>加入时间</dt>

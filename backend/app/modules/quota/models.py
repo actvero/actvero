@@ -33,6 +33,7 @@ class QuotaPolicy(Base):
     name: Mapped[str] = mapped_column(String(100))
     is_default: Mapped[bool] = mapped_column(default=False)
     mode: Mapped[str] = mapped_column(String(16), default="limited")
+    scope: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
     rules: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)
     archived: Mapped[bool] = mapped_column(default=False)
     version: Mapped[int] = mapped_column(default=1)

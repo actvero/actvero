@@ -48,21 +48,19 @@ type DialogType =
 
 type ModelsContextType = {
   renderParameters?: (
-    model: Model,
+    model: string,
     controls: import('./drawers/model-mutate-drawer').ModelParameterControls
   ) => React.ReactNode
   onManageAccess?: (model: Model) => void
   accessColumns?: ColumnDef<Model>[]
   onModelsVisible?: (models: Model[]) => void
   renderAccess?: (
-    model: Model,
-    controls: {
-      section: 'parameters' | 'access'
-      onParameters: () => void
-      onPricing: () => void
-      onDirtyChange: (dirty: boolean) => void
-      onSavingChange: (saving: boolean) => void
-    }
+    model: string,
+    controls: import('@/features/model-gateway/publication').AccessControls
+  ) => React.ReactNode
+  renderMappings?: (
+    model: string,
+    controls: import('@/features/model-gateway/mappings').MappingControls
   ) => React.ReactNode
   open: DialogType
   setOpen: (open: DialogType) => void
@@ -100,12 +98,14 @@ export function ModelsProvider({
   accessColumns,
   onModelsVisible,
   renderAccess,
+  renderMappings,
   renderParameters,
 }: {
   children: React.ReactNode
   onManageAccess?: (model: Model) => void
   accessColumns?: ColumnDef<Model>[]
   onModelsVisible?: (models: Model[]) => void
+  renderMappings?: ModelsContextType['renderMappings']
   renderAccess?: ModelsContextType['renderAccess']
   renderParameters?: ModelsContextType['renderParameters']
 }) {
@@ -133,6 +133,7 @@ export function ModelsProvider({
         accessColumns,
         onModelsVisible,
         renderAccess,
+        renderMappings,
         renderParameters,
         open,
         setOpen,

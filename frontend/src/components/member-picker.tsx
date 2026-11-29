@@ -1,5 +1,5 @@
-import { useEffect, useId, useState, type ComponentProps } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useEffect, useId, useRef, useState, type ComponentProps } from 'react'
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { Plus, X } from 'lucide-react'
 import { api, type Schema } from '@/lib/api'
 import { cn } from '@/lib/utils'
@@ -35,6 +35,7 @@ type PickerProps = Omit<ComponentProps<'div'>, 'onChange'> & {
   onChange: (ids: string[]) => void
   disabled?: boolean
   includeAdministrators?: boolean
+  continuousScroll?: boolean
   selectionLabel?: string
   departmentScope?: DepartmentSelection
 }
@@ -45,6 +46,7 @@ export function MemberPicker({
   onChange,
   disabled,
   includeAdministrators,
+  continuousScroll,
   selectionLabel = '共享给成员',
   className,
   ...props
@@ -54,6 +56,7 @@ export function MemberPicker({
     onChange,
     disabled,
     includeAdministrators,
+    continuousScroll,
     selectionLabel,
   }
   if (!departmentScope)
@@ -237,6 +240,7 @@ function MemberPickerList({
   onChange,
   disabled = false,
   includeAdministrators = false,
+  continuousScroll = false,
   selectionLabel = '共享给成员',
   className,
   ...props
@@ -259,12 +263,13 @@ function MemberPickerList({
   const path = `/enterprises/${organization.tenant_id}/members`
   // CSRF authenticates this read; cache identity is tenant + user, never a credential.
   // eslint-disable-next-line @tanstack/query/exhaustive-deps
-  const query = useQuery({
+  const query = useInfiniteQuery({
     queryKey: [
       'organization',
       organization.tenant_id,
       user.id,
       'member-picker',
+      continuousScroll,
       path,
       tab,
       q,
@@ -272,12 +277,13 @@ function MemberPickerList({
       selected ? value : null,
       includeAdministrators,
     ],
-    queryFn: ({ signal }) =>
+    initialPageParam: page,
+    queryFn: ({ signal, pageParam }) =>
       selected
         ? api<Schema['MemberPage']>(
             path + '/selection',
             'POST',
-            { member_ids: value, q, page },
+            { member_ids: value, q, page: pageParam },
             csrf,
             signal
           )
@@ -286,7 +292,7 @@ function MemberPickerList({
               '?' +
               new URLSearchParams({
                 q,
-                page: String(page),
+                page: String(pageParam),
                 status: 'active',
                 ...(includeAdministrators ? {} : { role: 'member' }),
               }),
@@ -295,17 +301,28 @@ function MemberPickerList({
             undefined,
             signal
           ),
+    getNextPageParam: (last) =>
+      continuousScroll && last.page * last.page_size < last.total
+        ? last.page + 1
+        : undefined,
   })
-  const data = query.data
-  const rows = data?.items ?? []
-  const pages = Math.max(1, Math.ceil((data?.total ?? 0) / 20))
+  const data = query.data?.pages[0]
+  const rowsById = new Map<string, Schema['MemberView']>()
+  for (const batch of query.data?.pages ?? []) {
+    for (const member of batch.items) rowsById.set(member.id, member)
+  }
+  const rows = Array.from(rowsById.values())
+  const pages = data ? Math.max(1, Math.ceil(data.total / data.page_size)) : 1
   useEffect(() => {
     if (data && page > pages) {
       const timer = setTimeout(() => setPage(pages), 0)
       return () => clearTimeout(timer)
     }
   }, [data, page, pages])
-  const ready = !!data && !query.isFetching && q === search.trim()
+  const ready =
+    !!data &&
+    (!query.isFetching || query.isFetchingNextPage) &&
+    q === search.trim()
   const eligible = rows.filter(
     (m) =>
       m.status === 'active' && (includeAdministrators || m.role === 'member')
@@ -381,7 +398,7 @@ function MemberPickerList({
               }
               onClick={() => onChange([...value, ...additions])}
             >
-              选择本页
+              {continuousScroll ? '选择已加载' : '选择本页'}
             </Button>
             <Button
               type='button'
@@ -394,14 +411,14 @@ function MemberPickerList({
                 onChange(value.filter((v) => !rows.some((m) => m.id === v)))
               }
             >
-              取消本页选择
+              {continuousScroll ? '取消已加载选择' : '取消本页选择'}
             </Button>
           </div>
         </div>
         <Separator />
         {query.isPending ? (
           <LoadingState />
-        ) : query.isError ? (
+        ) : query.isError && !query.isFetchNextPageError ? (
           <RequestError
             error={query.error}
             retry={() => {
@@ -457,42 +474,95 @@ function MemberPickerList({
                 </SelectionRow>
               )
             })}
+            {query.isFetchingNextPage ? (
+              <p
+                role='status'
+                className='py-2 text-center text-sm text-muted-foreground'
+              >
+                正在加载更多成员…
+              </p>
+            ) : query.isFetchNextPageError ? (
+              <RequestError
+                error={query.error}
+                retry={() => void query.fetchNextPage()}
+              />
+            ) : query.hasNextPage &&
+              !query.isFetching &&
+              q === search.trim() ? (
+              <LoadMoreMembers
+                key={query.data?.pages.length}
+                load={query.fetchNextPage}
+              />
+            ) : null}
           </ScrollArea>
         )}
-        <Separator />
-        <div className='flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground'>
-          <span>
-            {data
-              ? `共 ${data.total} 人 · 第 ${page} / ${pages} 页`
-              : '每页 20 人'}
-          </span>
-          <div className='flex gap-2'>
-            <Button
-              type='button'
-              variant='outline'
-              size='sm'
-              disabled={disabled || !ready || page <= 1}
-              onClick={() => setPage(page - 1)}
-            >
-              上一页
-            </Button>
-            <Button
-              type='button'
-              variant='outline'
-              size='sm'
-              disabled={disabled || !ready || page >= pages}
-              onClick={() => setPage(page + 1)}
-            >
-              下一页
-            </Button>
-          </div>
-        </div>
-        <p className='text-sm text-muted-foreground'>
-          {includeAdministrators
-            ? '最多指定 1000 人，包含管理员。'
-            : '最多指定 1000 人；管理员始终有管理权限，无需选择。'}
-        </p>
+        {continuousScroll ? (
+          value.length >= 1000 && (
+            <p role='status' className='text-sm text-muted-foreground'>
+              已达到 1000 人的选择上限
+            </p>
+          )
+        ) : (
+          <>
+            <Separator />
+            <div className='flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground'>
+              <span>
+                {data
+                  ? `共 ${data.total} 人 · 第 ${page} / ${pages} 页`
+                  : '每页 20 人'}
+              </span>
+              <div className='flex gap-2'>
+                <Button
+                  type='button'
+                  variant='outline'
+                  size='sm'
+                  disabled={disabled || !ready || page <= 1}
+                  onClick={() => setPage(page - 1)}
+                >
+                  上一页
+                </Button>
+                <Button
+                  type='button'
+                  variant='outline'
+                  size='sm'
+                  disabled={disabled || !ready || page >= pages}
+                  onClick={() => setPage(page + 1)}
+                >
+                  下一页
+                </Button>
+              </div>
+            </div>
+            <p className='text-sm text-muted-foreground'>
+              {includeAdministrators
+                ? '最多指定 1000 人，包含管理员。'
+                : '最多指定 1000 人；管理员始终有管理权限，无需选择。'}
+            </p>
+          </>
+        )}
       </CardContent>
     </Card>
   )
+}
+
+function LoadMoreMembers({ load }: { load: () => Promise<unknown> }) {
+  const marker = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const target = marker.current
+    if (!target) return
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          observer.disconnect()
+          void load()
+        }
+      },
+      {
+        root: target.closest('[data-slot="scroll-area-viewport"]'),
+        rootMargin: '0px 0px 80px',
+      }
+    )
+    observer.observe(target)
+    return () => observer.disconnect()
+  }, [load])
+  return <div ref={marker} aria-hidden='true' className='h-px' />
 }

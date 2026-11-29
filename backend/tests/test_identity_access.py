@@ -59,6 +59,7 @@ async def env(tmp_path):
         session_cookie_name=COOKIE,
         llm_outbox_dir=tmp_path / "llm-outbox",
         platform_edition="community",
+        identity_backend="keycloak",
         database_url=None,
         session_encryption_key=Fernet.generate_key().decode(),
         smtp_host="test",
@@ -634,8 +635,12 @@ async def test_registration_is_anonymous_but_requires_origin_and_csrf(env):
             "/api/v1/setup/register", json=registration_payload(), headers=headers
         )
         assert response.status_code == 403
+    payload = registration_payload()
+    payload["password"] = "short"
+    assert (await browser.api.post("/api/v1/setup/register", json=payload)).status_code == 422
     assert not env.provider.create_initial_user.called
-    response = await browser.api.post("/api/v1/setup/register", json=registration_payload())
+    payload["password"] = "six-ok"
+    response = await browser.api.post("/api/v1/setup/register", json=payload)
     assert response.status_code == 200
     view = (await browser.api.get("/api/v1/auth/session")).json()
     assert view["setup_account_created"] is True
@@ -643,7 +648,7 @@ async def test_registration_is_anonymous_but_requires_origin_and_csrf(env):
     assert view["authenticated"] is False
     assert view["organization"] is None
     assert "setup_verified" not in view
-    assert "test-password-only" not in response.text
+    assert payload["password"] not in response.text
     async with env.sessions() as db:
         assert not (await db.scalars(select(Tenant))).all()
         assert not (await db.scalars(select(Membership))).all()

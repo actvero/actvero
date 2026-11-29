@@ -3,6 +3,7 @@ import secrets
 from fastapi import APIRouter, HTTPException, Request
 from sqlalchemy import select
 
+from app.modules.auth.local import LocalIdentity
 from app.modules.auth.router import Mutation
 from app.modules.auth.schemas import Message, SetupRegistration
 from app.modules.auth.service import DB, address_key, limit, provider
@@ -42,12 +43,24 @@ async def register(payload: SetupRegistration, request: Request, db: DB, _: Muta
         await db.commit()
         install = await registration_slot(db)
     assert install.registration_marker is not None
-    subject = await provider(request).create_initial_user(
-        str(payload.email).casefold(),
-        payload.name.strip(),
-        payload.password.get_secret_value(),
-        install.registration_marker,
-    )
+    upstream = provider(request)
+    if isinstance(upstream, LocalIdentity) and (payload.username or payload.email):
+        subject, _reused = await upstream.create_account(
+            str(payload.username or payload.email),
+            payload.email,
+            payload.name.strip(),
+            payload.password.get_secret_value(),
+            install.registration_marker,
+        )
+    elif payload.email and not payload.username:
+        subject = await upstream.create_initial_user(
+            str(payload.email).casefold(),
+            payload.name.strip(),
+            payload.password.get_secret_value(),
+            install.registration_marker,
+        )
+    else:
+        raise HTTPException(422, "请填写有效的登录账号")
     install.issuer = provider(request).settings.oidc_issuer
     install.subject = subject
     install.organization_name = (

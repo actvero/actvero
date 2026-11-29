@@ -83,6 +83,8 @@ export const auditActions: Record<string, string> = {
   'member.joined': '加入组织',
   'member.role': '调整角色',
   'member.departments': '调整成员部门',
+  'directory.sync.auto': '自动同步 Casdoor 通讯录',
+  'directory.sync': '同步 Casdoor 通讯录',
   'department.create': '新增部门',
   'department.update': '更新部门',
   'department.archive': '归档部门',

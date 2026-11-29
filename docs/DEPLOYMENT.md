@@ -13,11 +13,13 @@ docker compose up --build -d --wait --wait-timeout 240
 
 环境生成器创建随机凭据和权限受限的 `.env`，已有文件保持不变。默认社区模式，访问 http://127.0.0.1:5194/console 初始化组织与首位管理员。SaaS 模式在首次启动前设置 `ACTVERO_PLATFORM_EDITION=saas`，按 [开通说明](PLATFORM-ONBOARDING.md) 初始化。
 
+新实例使用本地用户名和密码登录。初始化管理员的密码长度为 6 到 128 个字符。旧实例继续使用原 Keycloak 策略，切换本地认证见[身份迁移](IDENTITY-FLOW.md#从-keycloak-迁移)。
+
 | 服务 | 默认本机入口 | 用途 |
 | --- | --- | --- |
 | app | 5194 | Web 与 API |
-| postgres | 5494 | 业务库和身份库 |
-| keycloak | 5196 | 身份服务 |
+| postgres | 5494 | 业务数据和本地账号 |
+| keycloak | 5196 | 旧实例启用 `legacy-identity` 时的身份服务 |
 | mailpit | 5198 / SMTP 5197 | 开发邮件捕获 |
 | migrate | 无 | 迁移完成后退出 0 |
 
@@ -27,7 +29,7 @@ docker compose up --build -d --wait --wait-timeout 240
 
 ```sh
 docker compose ps -a
-docker compose logs --tail 100 app migrate keycloak
+docker compose logs --tail 100 app migrate
 curl --fail http://127.0.0.1:5194/api/v1/ready
 docker compose down
 ```
@@ -38,7 +40,7 @@ docker compose down
 
 先停止业务写入，备份业务库、身份库、私有环境配置和加密密钥，以及持久 `llm-outbox` 数据。确认归档可读，保留原提交和镜像。备份可读取不代表恢复演练已完成。
 
-在干净源码目录快进至目标版本，然后重新构建、迁移和启动：
+在干净源码目录快进至目标版本，然后重新构建、迁移和启动。原 Keycloak 实例用 `make up` 自动启用兼容服务，直接运行 Compose 时添加 `--profile legacy-identity`。
 
 ```sh
 git pull --ff-only

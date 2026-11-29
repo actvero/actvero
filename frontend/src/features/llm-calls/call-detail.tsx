@@ -347,7 +347,7 @@ export function CallDetailSheet({
                           <div className='grid gap-2 p-4'>
                             {settlement.windows.map((window, index) => (
                               <p key={index} className='break-words'>
-                                {window.kind ?? '窗口'} ·{' '}
+                                {window.name ?? window.kind ?? '窗口'} ·{' '}
                                 {window.hours ?? '周周期'} ·{' '}
                                 {window.timezone ?? '时区未记录'} · 额度{' '}
                                 {window.points ?? '—'} · 当时已用{' '}

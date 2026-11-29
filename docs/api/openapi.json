@@ -7026,6 +7026,26 @@
         "title": "DepartmentInput",
         "type": "object"
       },
+      "DepartmentMemberAddition": {
+        "properties": {
+          "member_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 1000,
+            "minItems": 1,
+            "title": "Member Ids",
+            "type": "array",
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "member_ids"
+        ],
+        "title": "DepartmentMemberAddition",
+        "type": "object"
+      },
       "DepartmentMemberPage": {
         "properties": {
           "items": {
@@ -7059,19 +7079,27 @@
       },
       "DepartmentMemberView": {
         "properties": {
-          "is_primary": {
-            "title": "Is Primary",
-            "type": "boolean"
-          },
           "member": {
             "$ref": "#/components/schemas/MemberView"
           }
         },
         "required": [
-          "member",
-          "is_primary"
+          "member"
         ],
         "title": "DepartmentMemberView",
+        "type": "object"
+      },
+      "DepartmentMembersAdded": {
+        "properties": {
+          "added": {
+            "title": "Added",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "added"
+        ],
+        "title": "DepartmentMembersAdded",
         "type": "object"
       },
       "DepartmentScopeMember": {
@@ -8847,6 +8875,332 @@
         "title": "DiagnosticSpeechInput",
         "type": "object"
       },
+      "DirectoryApplied": {
+        "properties": {
+          "applied": {
+            "title": "Applied",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "applied"
+        ],
+        "title": "DirectoryApplied",
+        "type": "object"
+      },
+      "DirectoryBinding": {
+        "properties": {
+          "mode": {
+            "enum": [
+              "selected",
+              "all"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "owner": {
+            "title": "Owner",
+            "type": "string"
+          }
+        },
+        "required": [
+          "owner",
+          "mode"
+        ],
+        "title": "DirectoryBinding",
+        "type": "object"
+      },
+      "DirectoryCandidate": {
+        "properties": {
+          "departments": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Departments",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          },
+          "username": {
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "subject",
+          "name",
+          "username",
+          "departments"
+        ],
+        "title": "DirectoryCandidate",
+        "type": "object"
+      },
+      "DirectoryCandidates": {
+        "properties": {
+          "departments": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Departments",
+            "type": "object"
+          },
+          "people": {
+            "items": {
+              "$ref": "#/components/schemas/DirectoryCandidate"
+            },
+            "title": "People",
+            "type": "array"
+          }
+        },
+        "required": [
+          "people",
+          "departments"
+        ],
+        "title": "DirectoryCandidates",
+        "type": "object"
+      },
+      "DirectoryChange": {
+        "properties": {
+          "add": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Add",
+            "type": "array"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "department_create",
+              "department_update",
+              "member_add",
+              "member_update",
+              "member_pause",
+              "review"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent"
+          },
+          "remove": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Remove",
+            "type": "array"
+          },
+          "rename": {
+            "default": false,
+            "title": "Rename",
+            "type": "boolean"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "required": [
+          "kind",
+          "key",
+          "name",
+          "detail"
+        ],
+        "title": "DirectoryChange",
+        "type": "object"
+      },
+      "DirectoryConfirmation": {
+        "properties": {
+          "owner": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner"
+          },
+          "subjects": {
+            "anyOf": [
+              {
+                "items": {
+                  "maxLength": 255,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "maxItems": 1000,
+                "minItems": 1,
+                "type": "array",
+                "uniqueItems": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subjects"
+          },
+          "ticket": {
+            "format": "password",
+            "maxLength": 4096,
+            "minLength": 1,
+            "title": "Ticket",
+            "type": "string",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "ticket"
+        ],
+        "title": "DirectoryConfirmation",
+        "type": "object"
+      },
+      "DirectoryPreview": {
+        "properties": {
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/DirectoryChange"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "department_names": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Department Names",
+            "type": "object"
+          },
+          "departments": {
+            "title": "Departments",
+            "type": "integer"
+          },
+          "people": {
+            "title": "People",
+            "type": "integer"
+          },
+          "ticket": {
+            "title": "Ticket",
+            "type": "string"
+          }
+        },
+        "required": [
+          "changes",
+          "department_names",
+          "people",
+          "departments",
+          "ticket"
+        ],
+        "title": "DirectoryPreview",
+        "type": "object"
+      },
+      "DirectorySchedule": {
+        "properties": {
+          "daily_at": {
+            "default": "02:00",
+            "pattern": "^(?:[01][0-9]|2[0-3]):[0-5][0-9]$",
+            "title": "Daily At",
+            "type": "string"
+          },
+          "enabled": {
+            "default": false,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "frequency": {
+            "default": "interval",
+            "enum": [
+              "interval",
+              "daily"
+            ],
+            "title": "Frequency",
+            "type": "string"
+          },
+          "interval_minutes": {
+            "default": 15,
+            "maximum": 1440.0,
+            "minimum": 5.0,
+            "title": "Interval Minutes",
+            "type": "integer"
+          }
+        },
+        "title": "DirectorySchedule",
+        "type": "object"
+      },
+      "DirectorySelection": {
+        "properties": {
+          "owner": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner"
+          },
+          "subjects": {
+            "anyOf": [
+              {
+                "items": {
+                  "maxLength": 255,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "maxItems": 1000,
+                "minItems": 1,
+                "type": "array",
+                "uniqueItems": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subjects"
+          }
+        },
+        "title": "DirectorySelection",
+        "type": "object"
+      },
       "DiscoveryView": {
         "properties": {
           "candidates": {
@@ -9874,6 +10228,359 @@
           "needs_login"
         ],
         "title": "EnterpriseAccess",
+        "type": "object"
+      },
+      "EnterpriseConfig": {
+        "properties": {
+          "client_id": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Client Id",
+            "type": "string"
+          },
+          "default_login": {
+            "default": "local",
+            "enum": [
+              "local",
+              "enterprise"
+            ],
+            "title": "Default Login",
+            "type": "string"
+          },
+          "enabled": {
+            "default": false,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "enrollment_modes": {
+            "additionalProperties": {
+              "enum": [
+                "selected",
+                "all"
+              ],
+              "type": "string"
+            },
+            "maxProperties": 500,
+            "title": "Enrollment Modes",
+            "type": "object"
+          },
+          "issuer": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Issuer",
+            "type": "string"
+          },
+          "mappings": {
+            "additionalProperties": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxProperties": 500,
+            "minProperties": 1,
+            "title": "Mappings",
+            "type": "object"
+          },
+          "name": {
+            "default": "Casdoor",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "organization_claim": {
+            "default": "owner",
+            "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,99}$",
+            "title": "Organization Claim",
+            "type": "string"
+          },
+          "preset": {
+            "default": "casdoor",
+            "enum": [
+              "casdoor",
+              "oidc"
+            ],
+            "title": "Preset",
+            "type": "string"
+          }
+        },
+        "required": [
+          "issuer",
+          "client_id",
+          "mappings"
+        ],
+        "title": "EnterpriseConfig",
+        "type": "object"
+      },
+      "EnterpriseOption": {
+        "properties": {
+          "linked": {
+            "default": false,
+            "title": "Linked",
+            "type": "boolean"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "title": "EnterpriseOption",
+        "type": "object"
+      },
+      "EnterpriseSettings": {
+        "properties": {
+          "config": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EnterpriseConfig"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "directory_client_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Directory Client Id"
+          },
+          "directory_enabled": {
+            "default": false,
+            "title": "Directory Enabled",
+            "type": "boolean"
+          },
+          "directory_schedule": {
+            "$ref": "#/components/schemas/DirectorySchedule"
+          },
+          "redirect_uri": {
+            "title": "Redirect Uri",
+            "type": "string"
+          },
+          "tenants": {
+            "items": {
+              "$ref": "#/components/schemas/EnterpriseTenant"
+            },
+            "title": "Tenants",
+            "type": "array"
+          }
+        },
+        "required": [
+          "config",
+          "redirect_uri",
+          "tenants"
+        ],
+        "title": "EnterpriseSettings",
+        "type": "object"
+      },
+      "EnterpriseStart": {
+        "properties": {
+          "password": {
+            "anyOf": [
+              {
+                "format": "password",
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string",
+                "writeOnly": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Password"
+          },
+          "ticket": {
+            "anyOf": [
+              {
+                "format": "password",
+                "maxLength": 4096,
+                "type": "string",
+                "writeOnly": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ticket"
+          }
+        },
+        "title": "EnterpriseStart",
+        "type": "object"
+      },
+      "EnterpriseTenant": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "EnterpriseTenant",
+        "type": "object"
+      },
+      "EnterpriseUpdate": {
+        "properties": {
+          "client_id": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Client Id",
+            "type": "string"
+          },
+          "client_secret": {
+            "anyOf": [
+              {
+                "format": "password",
+                "maxLength": 2048,
+                "minLength": 1,
+                "type": "string",
+                "writeOnly": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Secret"
+          },
+          "default_login": {
+            "default": "local",
+            "enum": [
+              "local",
+              "enterprise"
+            ],
+            "title": "Default Login",
+            "type": "string"
+          },
+          "directory_client_id": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Directory Client Id"
+          },
+          "directory_client_secret": {
+            "anyOf": [
+              {
+                "format": "password",
+                "maxLength": 2048,
+                "minLength": 1,
+                "type": "string",
+                "writeOnly": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Directory Client Secret"
+          },
+          "directory_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Directory Enabled"
+          },
+          "directory_schedule": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DirectorySchedule"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "enabled": {
+            "default": false,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "enrollment_modes": {
+            "additionalProperties": {
+              "enum": [
+                "selected",
+                "all"
+              ],
+              "type": "string"
+            },
+            "maxProperties": 500,
+            "title": "Enrollment Modes",
+            "type": "object"
+          },
+          "issuer": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Issuer",
+            "type": "string"
+          },
+          "mappings": {
+            "additionalProperties": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxProperties": 500,
+            "minProperties": 1,
+            "title": "Mappings",
+            "type": "object"
+          },
+          "name": {
+            "default": "Casdoor",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "organization_claim": {
+            "default": "owner",
+            "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,99}$",
+            "title": "Organization Claim",
+            "type": "string"
+          },
+          "preset": {
+            "default": "casdoor",
+            "enum": [
+              "casdoor",
+              "oidc"
+            ],
+            "title": "Preset",
+            "type": "string"
+          }
+        },
+        "required": [
+          "issuer",
+          "client_id",
+          "mappings"
+        ],
+        "title": "EnterpriseUpdate",
         "type": "object"
       },
       "EstimateItem": {
@@ -11605,6 +12312,12 @@
           "kind": {
             "const": "fixed_hours",
             "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "default": "",
+            "maxLength": 100,
+            "title": "Name",
             "type": "string"
           },
           "points": {
@@ -14964,6 +15677,53 @@
         "title": "LegacyReconcileUsage",
         "type": "object"
       },
+      "LocalLogin": {
+        "properties": {
+          "new_password": {
+            "anyOf": [
+              {
+                "format": "password",
+                "maxLength": 128,
+                "minLength": 6,
+                "type": "string",
+                "writeOnly": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "New Password"
+          },
+          "password": {
+            "format": "password",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Password",
+            "type": "string",
+            "writeOnly": true
+          },
+          "ticket": {
+            "format": "password",
+            "maxLength": 4096,
+            "title": "Ticket",
+            "type": "string",
+            "writeOnly": true
+          },
+          "username": {
+            "maxLength": 320,
+            "minLength": 1,
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ticket",
+          "username",
+          "password"
+        ],
+        "title": "LocalLogin",
+        "type": "object"
+      },
       "LogicalCallView": {
         "properties": {
           "amount": {
@@ -15219,6 +15979,44 @@
         "title": "LoginProof",
         "type": "object"
       },
+      "LoginResult": {
+        "properties": {
+          "change_password": {
+            "default": false,
+            "title": "Change Password",
+            "type": "boolean"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "title": "LoginResult",
+        "type": "object"
+      },
+      "LoginTicket": {
+        "properties": {
+          "ticket": {
+            "format": "password",
+            "maxLength": 4096,
+            "title": "Ticket",
+            "type": "string",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "ticket"
+        ],
+        "title": "LoginTicket",
+        "type": "object"
+      },
       "LogoutSession": {
         "additionalProperties": false,
         "properties": {
@@ -15236,6 +16034,47 @@
           "refresh_token"
         ],
         "title": "LogoutSession",
+        "type": "object"
+      },
+      "MailAction": {
+        "properties": {
+          "action": {
+            "enum": [
+              "reset",
+              "activate",
+              "verify"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "password": {
+            "anyOf": [
+              {
+                "format": "password",
+                "maxLength": 128,
+                "minLength": 6,
+                "type": "string",
+                "writeOnly": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Password"
+          },
+          "ticket": {
+            "format": "password",
+            "maxLength": 4096,
+            "title": "Ticket",
+            "type": "string",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "action",
+          "ticket"
+        ],
+        "title": "MailAction",
         "type": "object"
       },
       "MailRecipient": {
@@ -16980,9 +17819,16 @@
         "additionalProperties": false,
         "properties": {
           "email": {
-            "format": "email",
-            "title": "Email",
-            "type": "string"
+            "anyOf": [
+              {
+                "format": "email",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
           },
           "name": {
             "maxLength": 100,
@@ -17011,12 +17857,25 @@
             ],
             "title": "Role",
             "type": "string"
+          },
+          "username": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 1,
+                "pattern": "^[\\w.\\-]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username"
           }
         },
         "required": [
           "request_id",
           "name",
-          "email",
           "password"
         ],
         "title": "MemberCreate",
@@ -17049,18 +17908,6 @@
             "maxItems": 100,
             "title": "Department Ids",
             "type": "array"
-          },
-          "primary_department_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Primary Department Id"
           },
           "version": {
             "minimum": 1.0,
@@ -17512,6 +18359,13 @@
             ],
             "title": "Email"
           },
+          "matched_policies": {
+            "items": {
+              "$ref": "#/components/schemas/PolicyMatch"
+            },
+            "title": "Matched Policies",
+            "type": "array"
+          },
           "member_id": {
             "format": "uuid",
             "title": "Member Id",
@@ -17542,6 +18396,16 @@
               }
             ]
           },
+          "source": {
+            "enum": [
+              "assigned",
+              "scope",
+              "default",
+              "none"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
           "status": {
             "enum": [
               "active",
@@ -17558,8 +18422,10 @@
           "role",
           "status",
           "assigned",
+          "source",
           "assignment_version",
           "selected",
+          "matched_policies",
           "rules"
         ],
         "title": "MemberQuotaMatch",
@@ -22726,6 +23592,16 @@
             "maxItems": 10,
             "title": "Rules",
             "type": "array"
+          },
+          "scope": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QuotaPolicyScope"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -22781,6 +23657,9 @@
             "title": "Rules",
             "type": "array"
           },
+          "scope": {
+            "$ref": "#/components/schemas/QuotaPolicyScope"
+          },
           "updated_at": {
             "format": "date-time",
             "title": "Updated At",
@@ -22795,6 +23674,7 @@
           "name",
           "is_default",
           "mode",
+          "scope",
           "rules",
           "id",
           "archived",
@@ -22849,6 +23729,43 @@
         "title": "QuotaPolicyPage",
         "type": "object"
       },
+      "QuotaPolicyScope": {
+        "additionalProperties": false,
+        "properties": {
+          "audience": {
+            "enum": [
+              "organization",
+              "administrators",
+              "selected",
+              "manual"
+            ],
+            "title": "Audience",
+            "type": "string"
+          },
+          "department_grants": {
+            "items": {
+              "$ref": "#/components/schemas/DepartmentGrant"
+            },
+            "maxItems": 100,
+            "title": "Department Grants",
+            "type": "array"
+          },
+          "member_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 1000,
+            "title": "Member Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "audience"
+        ],
+        "title": "QuotaPolicyScope",
+        "type": "object"
+      },
       "QuotaPolicyUpdate": {
         "additionalProperties": false,
         "properties": {
@@ -22879,6 +23796,16 @@
             "maxItems": 10,
             "title": "Rules",
             "type": "array"
+          },
+          "scope": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QuotaPolicyScope"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "version": {
             "minimum": 1.0,
@@ -22935,6 +23862,9 @@
             "title": "Rules",
             "type": "array"
           },
+          "scope": {
+            "$ref": "#/components/schemas/QuotaPolicyScope"
+          },
           "updated_at": {
             "format": "date-time",
             "title": "Updated At",
@@ -22949,6 +23879,7 @@
           "name",
           "is_default",
           "mode",
+          "scope",
           "rules",
           "id",
           "archived",
@@ -22996,6 +23927,40 @@
           "windows"
         ],
         "title": "QuotaView",
+        "type": "object"
+      },
+      "QuotaWindowRule": {
+        "additionalProperties": false,
+        "properties": {
+          "hours": {
+            "maximum": 720.0,
+            "minimum": 1.0,
+            "title": "Hours",
+            "type": "integer"
+          },
+          "kind": {
+            "const": "fixed_hours",
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "points": {
+            "maxLength": 31,
+            "pattern": "^(0|[1-9][0-9]{0,17})(\\.[0-9]{1,12})?$",
+            "title": "Points",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "hours",
+          "points",
+          "name"
+        ],
+        "title": "QuotaWindowRule",
         "type": "object"
       },
       "QuoteItem": {
@@ -23688,6 +24653,21 @@
           "currency"
         ],
         "title": "ReconciliationPreview",
+        "type": "object"
+      },
+      "Recovery": {
+        "properties": {
+          "username": {
+            "maxLength": 320,
+            "minLength": 1,
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "username"
+        ],
+        "title": "Recovery",
         "type": "object"
       },
       "ReferenceCatalog": {
@@ -26290,6 +27270,16 @@
             "title": "Csrf",
             "type": "string"
           },
+          "email_verified": {
+            "default": false,
+            "title": "Email Verified",
+            "type": "boolean"
+          },
+          "has_login_password": {
+            "default": true,
+            "title": "Has Login Password",
+            "type": "boolean"
+          },
           "instance_administrator": {
             "default": false,
             "title": "Instance Administrator",
@@ -26308,6 +27298,11 @@
           },
           "invitations_enabled": {
             "title": "Invitations Enabled",
+            "type": "boolean"
+          },
+          "local_login": {
+            "default": false,
+            "title": "Local Login",
             "type": "boolean"
           },
           "organization": {
@@ -26420,6 +27415,17 @@
                 "type": "null"
               }
             ]
+          },
+          "username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username"
           }
         },
         "required": [
@@ -26609,9 +27615,16 @@
       "SetupRegistration": {
         "properties": {
           "email": {
-            "format": "email",
-            "title": "Email",
-            "type": "string"
+            "anyOf": [
+              {
+                "format": "email",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
           },
           "name": {
             "maxLength": 100,
@@ -26634,15 +27647,28 @@
           "password": {
             "format": "password",
             "maxLength": 128,
-            "minLength": 12,
+            "minLength": 6,
             "title": "Password",
             "type": "string",
             "writeOnly": true
+          },
+          "username": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 1,
+                "pattern": "^[\\w.\\-]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username"
           }
         },
         "required": [
           "name",
-          "email",
           "password"
         ],
         "title": "SetupRegistration",
@@ -29576,6 +30602,17 @@
             ],
             "title": "Kind"
           },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
           "points": {
             "anyOf": [
               {
@@ -29705,9 +30742,7 @@
             "title": "Resets At"
           },
           "rule": {
-            "additionalProperties": true,
-            "title": "Rule",
-            "type": "object"
+            "$ref": "#/components/schemas/QuotaWindowRule"
           },
           "started_at": {
             "anyOf": [
@@ -34346,6 +35381,306 @@
         ]
       }
     },
+    "/api/v1/auth/enterprise/callback": {
+      "get": {
+        "operationId": "callback_api_v1_auth_enterprise_callback_get",
+        "responses": {
+          "307": {
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Callback",
+        "tags": [
+          "enterprise-login"
+        ]
+      }
+    },
+    "/api/v1/auth/enterprise/option": {
+      "get": {
+        "operationId": "option_api_v1_auth_enterprise_option_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnterpriseOption"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Option",
+        "tags": [
+          "enterprise-login"
+        ]
+      }
+    },
+    "/api/v1/auth/enterprise/start": {
+      "post": {
+        "operationId": "start_api_v1_auth_enterprise_start_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnterpriseStart"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasswordAction"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start",
+        "tags": [
+          "enterprise-login"
+        ]
+      }
+    },
+    "/api/v1/auth/local/.well-known/openid-configuration": {
+      "get": {
+        "operationId": "discovery_api_v1_auth_local__well_known_openid_configuration_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Discovery Api V1 Auth Local  Well Known Openid Configuration Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Discovery",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/local/authorize": {
+      "get": {
+        "operationId": "authorize_api_v1_auth_local_authorize_get",
+        "responses": {
+          "307": {
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Authorize",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/local/continue": {
+      "post": {
+        "operationId": "continue_login_api_v1_auth_local_continue_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginTicket"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Continue Login",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/local/login": {
+      "post": {
+        "operationId": "login_api_v1_auth_local_login_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LocalLogin"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Login",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/local/mail-action": {
+      "post": {
+        "operationId": "complete_mail_api_v1_auth_local_mail_action_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MailAction"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasswordAction"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Complete Mail",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/local/recover": {
+      "post": {
+        "operationId": "recover_api_v1_auth_local_recover_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Recovery"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Recover",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/local/verify-email": {
+      "post": {
+        "operationId": "verify_contact_api_v1_auth_local_verify_email_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Verify Contact",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/api/v1/auth/login": {
       "get": {
         "operationId": "login_api_v1_auth_login_get",
@@ -34385,6 +35720,23 @@
                 }
               ],
               "title": "Flow"
+            }
+          },
+          {
+            "in": "query",
+            "name": "method",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "const": "local",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Method"
             }
           }
         ],
@@ -39863,6 +41215,314 @@
           }
         },
         "summary": "Direct Members",
+        "tags": [
+          "departments"
+        ]
+      },
+      "post": {
+        "operationId": "add_direct_members_api_v1_enterprises__tenant_id__departments__department_id__members_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tenant_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Tenant Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "department_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Department Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DepartmentMemberAddition"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DepartmentMembersAdded"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Direct Members",
+        "tags": [
+          "departments"
+        ]
+      }
+    },
+    "/api/v1/enterprises/{tenant_id}/directory/apply": {
+      "post": {
+        "operationId": "apply_api_v1_enterprises__tenant_id__directory_apply_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tenant_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Tenant Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DirectoryConfirmation"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DirectoryApplied"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Apply",
+        "tags": [
+          "departments"
+        ]
+      }
+    },
+    "/api/v1/enterprises/{tenant_id}/directory/binding": {
+      "get": {
+        "operationId": "binding_api_v1_enterprises__tenant_id__directory_binding_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tenant_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Tenant Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/DirectoryBinding"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Binding Api V1 Enterprises  Tenant Id  Directory Binding Get"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Binding",
+        "tags": [
+          "departments"
+        ]
+      }
+    },
+    "/api/v1/enterprises/{tenant_id}/directory/candidates": {
+      "get": {
+        "operationId": "available_api_v1_enterprises__tenant_id__directory_candidates_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tenant_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Tenant Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DirectoryCandidates"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Available",
+        "tags": [
+          "departments"
+        ]
+      }
+    },
+    "/api/v1/enterprises/{tenant_id}/directory/preview": {
+      "post": {
+        "operationId": "preview_api_v1_enterprises__tenant_id__directory_preview_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tenant_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Tenant Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DirectorySelection"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DirectoryPreview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Preview",
+        "tags": [
+          "departments"
+        ]
+      }
+    },
+    "/api/v1/enterprises/{tenant_id}/directory/sources": {
+      "get": {
+        "operationId": "sources_api_v1_enterprises__tenant_id__directory_sources_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tenant_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Tenant Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "title": "Response Sources Api V1 Enterprises  Tenant Id  Directory Sources Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sources",
         "tags": [
           "departments"
         ]
@@ -59826,6 +61486,107 @@
         "summary": "Withdraw Release",
         "tags": [
           "client-downloads"
+        ]
+      }
+    },
+    "/api/v1/platform/enterprise-login": {
+      "get": {
+        "operationId": "settings_api_v1_platform_enterprise_login_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnterpriseSettings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Settings",
+        "tags": [
+          "enterprise-login"
+        ]
+      },
+      "put": {
+        "operationId": "save_api_v1_platform_enterprise_login_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnterpriseUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnterpriseSettings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save",
+        "tags": [
+          "enterprise-login"
+        ]
+      }
+    },
+    "/api/v1/platform/enterprise-login/test": {
+      "post": {
+        "operationId": "test_connection_api_v1_platform_enterprise_login_test_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnterpriseConfig"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Test Connection",
+        "tags": [
+          "enterprise-login"
         ]
       }
     },

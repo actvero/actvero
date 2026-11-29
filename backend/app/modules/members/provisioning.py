@@ -2,8 +2,9 @@ import secrets
 from uuid import UUID
 
 from fastapi import HTTPException, Request
-from sqlalchemy import func, select, text
+from sqlalchemy import func, or_, select, text
 
+from app.modules.auth.local import LocalIdentity
 from app.modules.auth.service import DB, limit, provider
 from app.modules.members.models import Invitation, MemberCreation, Membership
 from app.modules.members.schemas import MemberCreate, MemberCreated
@@ -17,45 +18,55 @@ async def create_member(
     actor = await access(request, db, tenant_id)
     await limit(db, "create-member:" + str(actor.user.id), 20, 300)
     actor = await access(request, db, tenant_id, write=True)
-    email = str(payload.email).casefold()
+    upstream = provider(request)
+    email = payload.email.casefold() if payload.email else None
+    username = payload.username.casefold() if payload.username else None
+    if not email and not username or username and not isinstance(upstream, LocalIdentity):
+        raise HTTPException(422, "请填写有效的登录账号")
     operation = await db.get(MemberCreation, payload.request_id)
     if operation and (operation.tenant_id != tenant_id or operation.created_by != actor.user.id):
         raise HTTPException(409, "请求标识已使用，请重新打开添加表单")
     if operation is None:
+        matches = []
+        if username:
+            matches.append(MemberCreation.username == username)
+        if email:
+            matches.append(MemberCreation.email == email)
         operation = await db.scalar(
-            select(MemberCreation).where(
-                MemberCreation.tenant_id == tenant_id, MemberCreation.email == email
-            )
+            select(MemberCreation).where(MemberCreation.tenant_id == tenant_id, or_(*matches))
         )
         if operation and operation.member_id:
-            raise HTTPException(409, "此邮箱已有成员，请在成员列表中管理")
-    if operation and (operation.email, operation.name, operation.role) != (
+            raise HTTPException(409, "此账号已有成员，请在成员列表中管理")
+    if operation and (operation.username, operation.email, operation.name, operation.role) != (
+        username,
         email,
         payload.name,
         payload.role,
     ):
-        raise HTTPException(409, "此邮箱有未完成的创建请求，请使用原姓名和角色重试")
+        raise HTTPException(409, "创建请求信息不一致，请使用原账号、姓名和角色重试")
     if operation is None:
-        pending = await db.scalar(
-            select(Invitation.id).where(
-                Invitation.tenant_id == tenant_id,
-                Invitation.email == email,
-                Invitation.status == "pending",
+        if email:
+            pending = await db.scalar(
+                select(Invitation.id).where(
+                    Invitation.tenant_id == tenant_id,
+                    Invitation.email == email,
+                    Invitation.status == "pending",
+                )
             )
-        )
-        if pending:
-            raise HTTPException(409, "此邮箱已有邀请，请在邀请记录中继续处理")
-        existing = await db.scalar(
-            select(Membership.id)
-            .join(User)
-            .where(Membership.tenant_id == tenant_id, func.lower(User.email) == email)
-        )
-        if existing:
-            raise HTTPException(409, "此邮箱已有成员，请在成员列表中管理")
+            if pending:
+                raise HTTPException(409, "此邮箱已有邀请，请在邀请记录中继续处理")
+            existing = await db.scalar(
+                select(Membership.id)
+                .join(User)
+                .where(Membership.tenant_id == tenant_id, func.lower(User.email) == email)
+            )
+            if existing:
+                raise HTTPException(409, "此账号已有成员，请在成员列表中管理")
         operation = MemberCreation(
             id=payload.request_id,
             tenant_id=tenant_id,
             created_by=actor.user.id,
+            username=username,
             email=email,
             name=payload.name,
             role=payload.role,
@@ -77,9 +88,20 @@ async def create_member(
             member=member_view(member, user, actor.user), initial_password_reused=True
         )
     try:
-        subject, reused = await provider(request).create_member_user(
-            email, operation.name, payload.password.get_secret_value(), operation.marker
-        )
+        if isinstance(upstream, LocalIdentity):
+            subject, reused = await upstream.create_account(
+                str(username or email),
+                email,
+                operation.name,
+                payload.password.get_secret_value(),
+                operation.marker,
+                temporary=True,
+            )
+        else:
+            assert email is not None
+            subject, reused = await upstream.create_member_user(
+                email, operation.name, payload.password.get_secret_value(), operation.marker
+            )
     except HTTPException as error:
         if error.status_code in {409, 422}:
             # A definite rejection created no account for this marker; permit correction

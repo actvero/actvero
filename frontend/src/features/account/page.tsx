@@ -30,6 +30,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { AvatarEditor } from '@/components/avatar-editor'
 import { PageShell } from '@/components/layout/page-shell'
 import { RequestError } from '@/components/request-state'
+import { EnterpriseAction } from '@/features/auth/enterprise-action'
 import { useOrganization } from '@/features/auth/session'
 import { roleName } from '@/features/members/labels'
 import { uploadAvatar } from './api'
@@ -47,7 +48,9 @@ const profileSchema = z.object({
 export function AccountPage() {
   const { user, organization, csrf, session } = useOrganization()
   const queryClient = useQueryClient()
-  const { tab, password } = useSearch({ from: '/_authenticated/account' })
+  const { tab, password, enterprise } = useSearch({
+    from: '/_authenticated/account',
+  })
   const navigate = useNavigate({ from: '/account' })
   const form = useForm<z.infer<typeof profileSchema>>({
     resolver: zodResolver(profileSchema),
@@ -62,6 +65,11 @@ export function AccountPage() {
     )
     await queryClient.invalidateQueries({ queryKey: ['organization'] })
   }
+  const verifyEmail = useMutation({
+    mutationFn: () =>
+      api<Schema['Message']>('/auth/local/verify-email', 'POST', {}, csrf),
+    onSuccess: (result) => toast.success(result.message),
+  })
   const profile = useMutation({
     mutationFn: (values: z.infer<typeof profileSchema>) =>
       api<Schema['UserView']>('/account/profile', 'PATCH', values, csrf),
@@ -159,6 +167,17 @@ export function AccountPage() {
                         )}
                       />
                     </div>
+                    {session.username && (
+                      <div className='grid gap-2'>
+                        <Label htmlFor='account-username'>用户名</Label>
+                        <Input
+                          id='account-username'
+                          readOnly
+                          autoComplete='username'
+                          value={session.username}
+                        />
+                      </div>
+                    )}
                     <div className='grid gap-2'>
                       <Label htmlFor='account-email'>邮箱</Label>
                       <Input
@@ -203,44 +222,80 @@ export function AccountPage() {
                       : '密码修改流程未完成，请重试。'}
                   </p>
                 )}
-                <div className='flex flex-wrap items-center justify-between gap-4'>
-                  <div className='grid gap-1'>
-                    <p className='text-sm font-medium'>登录密码</p>
-                    <p className='text-sm text-muted-foreground'>
-                      修改前可能需要验证当前密码。
-                    </p>
+                {session.has_login_password !== false && (
+                  <div className='flex flex-wrap items-center justify-between gap-4'>
+                    <div className='grid gap-1'>
+                      <p className='text-sm font-medium'>登录密码</p>
+                      <p className='text-sm text-muted-foreground'>
+                        修改前可能需要验证当前密码。
+                      </p>
+                    </div>
+                    <Button
+                      variant='outline'
+                      disabled={changePassword.isPending}
+                      onClick={() => changePassword.mutate()}
+                    >
+                      {changePassword.isPending ? '正在跳转…' : '修改密码'}
+                    </Button>
                   </div>
-                  <Button
-                    variant='outline'
-                    disabled={changePassword.isPending}
-                    onClick={() => changePassword.mutate()}
-                  >
-                    {changePassword.isPending ? '正在跳转…' : '修改密码'}
-                  </Button>
-                </div>
+                )}
                 {changePassword.isError && (
                   <RequestError error={changePassword.error} />
                 )}
-                <Separator />
-                <div className='flex flex-wrap items-center justify-between gap-4'>
-                  <div className='grid gap-1'>
-                    <p className='text-sm font-medium'>更多安全设置</p>
-                    <p className='text-sm text-muted-foreground'>
-                      管理双重验证与身份服务登录会话。
-                    </p>
-                  </div>
-                  {session.account_url && (
-                    <Button variant='ghost' asChild>
-                      <a
-                        href={session.account_url}
-                        target='_blank'
-                        rel='noreferrer'
-                      >
-                        前往管理
-                      </a>
-                    </Button>
-                  )}
-                </div>
+                {session.local_login && (
+                  <>
+                    <EnterpriseAction />
+                    {enterprise === 'error' && (
+                      <p role='alert'>
+                        企业账号绑定未完成，请检查组织归属及账号绑定状态后重试。
+                      </p>
+                    )}
+                  </>
+                )}
+                {session.local_login && user.email && (
+                  <>
+                    <Separator />
+                    <div className='flex items-center justify-between gap-4'>
+                      <span>{user.email}</span>
+                      {session.email_verified ? (
+                        <span>已验证</span>
+                      ) : (
+                        <Button
+                          variant='outline'
+                          disabled={verifyEmail.isPending}
+                          onClick={() => verifyEmail.mutate()}
+                        >
+                          验证邮箱
+                        </Button>
+                      )}
+                    </div>
+                    {verifyEmail.isError && (
+                      <RequestError error={verifyEmail.error} />
+                    )}
+                  </>
+                )}
+                {session.account_url && (
+                  <>
+                    <Separator />
+                    <div className='flex flex-wrap items-center justify-between gap-4'>
+                      <div className='grid gap-1'>
+                        <p className='text-sm font-medium'>更多安全设置</p>
+                        <p className='text-sm text-muted-foreground'>
+                          管理双重验证与身份服务登录会话。
+                        </p>
+                      </div>
+                      <Button variant='ghost' asChild>
+                        <a
+                          href={session.account_url}
+                          target='_blank'
+                          rel='noreferrer'
+                        >
+                          前往管理
+                        </a>
+                      </Button>
+                    </div>
+                  </>
+                )}
               </CardContent>
             </Card>
           </TabsContent>

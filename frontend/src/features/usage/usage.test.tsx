@@ -334,6 +334,12 @@ it('shows first-use timing and clamps overspent windows without dividing by zero
     <QuotaWindow
       window={{
         ...hour,
+        rule: {
+          kind: 'fixed_hours',
+          name: '研发试用额度',
+          hours: 5,
+          points: '100',
+        },
         used: '101',
         remaining: '0',
         reserved: '0',
@@ -343,6 +349,9 @@ it('shows first-use timing and clamps overspent windows without dividing by zero
     />
   )
   await expect.element(page.getByText('首次使用后起算')).toBeVisible()
+  await expect
+    .element(page.getByText('研发试用额度', { exact: true }))
+    .toBeVisible()
   await expect
     .element(page.getByRole('progressbar'))
     .toHaveAttribute('aria-valuenow', '0')

@@ -6,15 +6,13 @@ from typing import Any
 from uuid import UUID
 
 from fastapi import HTTPException, Request
-from pydantic import JsonValue
-from sqlalchemy import select
+from pydantic import JsonValue, ValidationError
 
 from app.modules.auth.service import DB
 from app.modules.members.service import Access
-from app.modules.model_gateway import client, presentation, service
+from app.modules.model_gateway import client, parameters, presentation, publication, service
 from app.modules.model_gateway.connection_templates import pricing_reference
 from app.modules.model_gateway.router import audit
-from app.modules.tenants.models import Tenant
 
 READS = {
     "api/data": "/api/data",
@@ -174,6 +172,55 @@ def resource_id(body: dict[str, JsonValue]) -> int:
     return value
 
 
+async def stage_model_edit(
+    request: Request, db: DB, actor: Access, payload: dict[str, JsonValue]
+) -> None:
+    """Stage local edits in the locked transaction before forwarding native metadata."""
+    name = str(payload.get("model_name", ""))
+    try:
+        facts = (
+            parameters.ModelParametersInput.model_validate(payload.pop("actvero_parameters"))
+            if "actvero_parameters" in payload
+            else None
+        )
+        access = (
+            publication.PublicationInput.model_validate(payload.pop("actvero_publication"))
+            if "actvero_publication" in payload
+            else None
+        )
+    except ValidationError as exc:
+        raise HTTPException(422, "模型参数或使用设置格式无效") from exc
+    if (facts or access) and payload.get("name_rule", 0) != 0:
+        raise HTTPException(422, "参数和使用设置只适用于具体模型")
+    if access:
+        if access.model_name != name:
+            raise HTTPException(422, "使用设置的调用 ID 与模型不一致")
+        previous = await publication.find(db, actor.tenant.id, name)
+        if access.version != (previous.version if previous else 0):
+            raise HTTPException(409, "使用设置已变化，请刷新后重试")
+    if "display_name" in payload:
+        display = payload.pop("display_name")
+        change = await presentation.prepare(request, db, actor.tenant.id, payload, display)
+        if change:
+            await presentation.save(db, actor.tenant.id, name, change)
+    if facts:
+        await parameters.save(request, db, actor, name, facts)
+    if access:
+        # Own name/parameter edits may have advanced the already-checked revision.
+        current = await publication.find(db, actor.tenant.id, name)
+        await publication.save(
+            request,
+            db,
+            actor,
+            access.model_copy(
+                update={
+                    "version": current.version if current else 0,
+                    "name": current.name if current else access.name,
+                }
+            ),
+        )
+
+
 async def mutate(
     request: Request, db: DB, actor: Access, path: str, body: dict[str, JsonValue] | None
 ) -> dict[str, Any]:
@@ -188,35 +235,6 @@ async def mutate(
     if payload is not None and (len(payload) > 100 or len(json.dumps(payload)) > 2000000):
         raise HTTPException(422, "模型配置超过大小上限")
     params: dict[str, str | int] = {}
-    parameter_change = None
-    parameter_name = None
-    if (
-        path == "api/models"
-        and method in {"POST", "PUT"}
-        and payload is not None
-        and "actvero_parameters" in payload
-    ):
-        from pydantic import ValidationError
-
-        from app.modules.model_gateway import parameters
-
-        try:
-            parameter_change = parameters.ModelParametersInput.model_validate(
-                payload.pop("actvero_parameters")
-            )
-        except ValidationError as exc:
-            raise HTTPException(422, "模型参数格式无效") from exc
-        parameter_name = str(payload.get("model_name", ""))
-        if payload.get("name_rule", 0) != 0:
-            raise HTTPException(422, "能力参数按具体模型维护")
-        await parameters.validate(db, actor.tenant.id, parameter_name, parameter_change)
-    display_name = None
-    change = None
-    if path == "api/models" and method in {"POST", "PUT"} and payload is not None:
-        if "display_name" in payload:
-            display_name = payload.pop("display_name")
-            await db.scalar(select(Tenant.id).where(Tenant.id == actor.tenant.id).with_for_update())
-            change = await presentation.prepare(request, db, actor.tenant.id, payload, display_name)
     if method == "PUT" and path == "api/models":
         if body is None:
             raise HTTPException(422, "缺少模型配置")
@@ -240,13 +258,11 @@ async def mutate(
             if value not in {"true", "false"}:
                 raise HTTPException(422, "模型删除选项无效")
             params[key] = value
+    if path == "api/models" and method in {"POST", "PUT"} and payload is not None:
+        await stage_model_edit(request, db, actor, payload)
     result = await client.call(
         request, actor.tenant.id, method, target, payload=payload, params=params
     )
-    if change is not None and payload is not None:
-        await presentation.save(db, actor.tenant.id, str(payload["model_name"]), change)
-    if parameter_change is not None and parameter_name is not None:
-        await parameters.save(request, db, actor, parameter_name, parameter_change)
     if path == "api/models" and isinstance(result, dict) and result.get("model_name"):
         result = service.model_view(result)
         await presentation.enrich(db, actor.tenant.id, [result])

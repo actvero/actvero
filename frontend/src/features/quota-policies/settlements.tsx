@@ -175,7 +175,13 @@ export function Settlements() {
     </div>
   )
 }
-export function MemberUsage({ memberId }: { memberId: string }) {
+export function MemberUsage({
+  memberId,
+  showPolicy,
+}: {
+  memberId: string
+  showPolicy?: boolean
+}) {
   const { organization } = useOrganization()
   const query = useQuery({
     queryKey: [
@@ -196,6 +202,11 @@ export function MemberUsage({ memberId }: { memberId: string }) {
   })
   return (
     <div className='flex w-72 flex-col gap-4 py-2'>
+      {showPolicy && typeof query.data?.policy?.name === 'string' && (
+        <span className='text-sm font-medium'>
+          当前按「{query.data.policy.name}」计算
+        </span>
+      )}
       {query.isPending ? (
         <LoadingState />
       ) : query.isError ? (

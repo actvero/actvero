@@ -1,8 +1,9 @@
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
 ENV_FILE ?= $(CURDIR)/.env
-COMPOSE := docker compose --env-file "$(ENV_FILE)" -f "$(CURDIR)/compose.yaml"
-INFRA_COMPOSE := docker compose --env-file "$(ENV_FILE)" -f "$(CURDIR)/deploy/compose.yaml"
+LEGACY_PROFILE = $(shell test -f "$(ENV_FILE)" && ! grep -q "^ACTVERO_IDENTITY_BACKEND=local$$" "$(ENV_FILE)" && grep -qE "^(ACTVERO_OIDC_ISSUER=.+|ACTVERO_IDENTITY_BACKEND=keycloak$$)" "$(ENV_FILE)" && echo --profile legacy-identity)
+COMPOSE := docker compose $(LEGACY_PROFILE) --env-file "$(ENV_FILE)" -f "$(CURDIR)/compose.yaml"
+INFRA_COMPOSE := docker compose $(LEGACY_PROFILE) --env-file "$(ENV_FILE)" -f "$(CURDIR)/deploy/compose.yaml"
 .PHONY: help env bootstrap infra infra-down up docker-env down status logs dev-api dev-web migrate check test generate-api
 help:
 	@echo "Docker: make up / down / status / logs"
@@ -17,7 +18,7 @@ docker-env:
 up: docker-env
 	$(COMPOSE) up --build --detach --wait --wait-timeout 240
 infra: env
-	pnpm --dir frontend build:identity
+	$(if $(LEGACY_PROFILE),pnpm --dir frontend build:identity,@:)
 	$(INFRA_COMPOSE) up --build --detach --wait --wait-timeout 240
 infra-down:
 	$(INFRA_COMPOSE) down
@@ -26,7 +27,7 @@ down:
 status:
 	$(COMPOSE) ps --all
 logs:
-	$(COMPOSE) logs --follow --tail 100 app migrate keycloak
+	$(COMPOSE) logs --follow --tail 100 app migrate $(if $(LEGACY_PROFILE),keycloak)
 migrate:
 	uv run --frozen --directory backend alembic upgrade head
 dev-api:

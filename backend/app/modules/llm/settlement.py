@@ -3,6 +3,7 @@
 import hmac
 import re
 from collections.abc import Iterable
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal, localcontext
 from typing import Any
@@ -24,6 +25,8 @@ from app.modules.llm.models import ModelCall, QuotaClock, UsageSettlement
 from app.modules.llm.points import current_conversion, decimal_text
 from app.modules.llm.settlement_evidence import evaluate
 from app.modules.members.service import BusinessActor
+from app.modules.quota.models import QuotaPolicy
+from app.modules.quota.schemas import FixedHours, QuotaWindowRule
 from app.modules.quota.service import matching_policies
 
 
@@ -115,24 +118,37 @@ def reserve_amount(
         return Decimal(quantity) * price.input / 1000000
 
 
-async def snapshot(
-    db: AsyncSession, actor: BusinessActor, *, activate: bool = False, at: datetime | None = None
-) -> dict[str, Any]:
-    policies = await matching_policies(db, actor.tenant.id, actor.member.id)
-    if not policies:
-        return {"status": "unconfigured", "policy": None, "windows": []}
-    policy = policies[0]
-    if policy.mode == "unlimited":
+@dataclass(frozen=True)
+class WindowUsage:
+    used: Decimal
+    reserved: Decimal
+    start: datetime | None
+    end: datetime | None
+
+    def available(self, rule: FixedHours) -> Decimal:
+        return exact_sum(
+            (self.used.copy_negate(), self.reserved.copy_negate()), Decimal(rule.points)
+        )
+
+    def view(self, rule: FixedHours) -> dict[str, Any]:
         return {
-            "status": "unlimited",
-            "policy": {"id": str(policy.id), "name": policy.name, "version": policy.version},
-            "windows": [],
+            "rule": QuotaWindowRule.from_rule(rule).model_dump(),
+            "used": decimal_text(self.used),
+            "reserved": decimal_text(self.reserved),
+            "remaining": decimal_text(max(Decimal(0), self.available(rule))),
+            "started_at": self.start.astimezone(UTC).isoformat() if self.start else None,
+            "resets_at": self.end.astimezone(UTC).isoformat() if self.end else None,
         }
+
+
+async def window_usage(
+    db: AsyncSession, actor: BusinessActor, durations: set[int], *, activate: bool, stamp: datetime
+) -> dict[int, WindowUsage]:
+    if not durations:
+        return {}
     clock = await db.get(QuotaClock, actor.member.id, populate_existing=True)
     saved = dict(clock.windows) if clock else {}
-    stamp = at if at is not None else now()
-    horizon = max(r["hours"] for r in policy.rules)
-    earliest = stamp - timedelta(hours=horizon)
+    earliest = stamp - timedelta(hours=max(durations))
     # A migrated calendar window retains its original boundary until it finishes.
     for old in saved.values():
         if old.get("end") and datetime.fromisoformat(old["end"]) > stamp:
@@ -147,11 +163,10 @@ async def snapshot(
             )
         )
     )
-    windows = []
-    for rule in policy.rules:
+    windows = {}
+    for hours in durations:
         start: datetime | None
         end: datetime | None
-        hours = rule["hours"]
         key = str(hours)
         old = saved.get(key)
         start = datetime.fromisoformat(old["start"]) if old else None
@@ -200,29 +215,43 @@ async def snapshot(
             for e in in_window
             if e.status in ("reserved", "review") and e.ratio is not None
         )
-        cap = Decimal(rule["points"])
-        windows.append(
-            {
-                "rule": rule,
-                "used": decimal_text(used),
-                "reserved": decimal_text(held),
-                "remaining": decimal_text(
-                    max(Decimal(0), exact_sum([used.copy_negate(), held.copy_negate()], cap))
-                ),
-                "started_at": start.astimezone(UTC).isoformat() if start else None,
-                "resets_at": end.astimezone(UTC).isoformat() if end else None,
-            }
-        )
+        windows[hours] = WindowUsage(used, held, start, end)
     if activate:
         if clock is None:
             clock = QuotaClock(member_id=actor.member.id, tenant_id=actor.tenant.id, windows=saved)
             db.add(clock)
         else:
             clock.windows = saved
+    return windows
+
+
+async def snapshot(
+    db: AsyncSession, actor: BusinessActor, *, activate: bool = False, at: datetime | None = None
+) -> dict[str, Any]:
+    policies = await matching_policies(db, actor.tenant.id, actor.member.id)
+    if not policies:
+        return {"status": "unconfigured", "policy": None, "windows": []}
+    rules = {p.id: [FixedHours.model_validate(rule) for rule in p.rules] for p in policies}
+    usage = await window_usage(
+        db,
+        actor,
+        {r.hours for group in rules.values() for r in group},
+        activate=activate,
+        stamp=at if at is not None else now(),
+    )
+
+    def capacity(policy: QuotaPolicy) -> Decimal:
+        if policy.mode == "unlimited":
+            return Decimal("Infinity")
+        return min(usage[r.hours].available(r) for r in rules[policy.id])
+
+    # A request fits any matching policy exactly when it fits the one with the
+    # largest minimum balance. Keep all windows of that policy together.
+    policy = max(policies, key=capacity)
     return {
-        "status": "active",
+        "status": "unlimited" if policy.mode == "unlimited" else "active",
         "policy": {"id": str(policy.id), "name": policy.name, "version": policy.version},
-        "windows": windows,
+        "windows": [usage[r.hours].view(r) for r in rules[policy.id]],
     }
 
 

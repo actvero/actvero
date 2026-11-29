@@ -9,7 +9,9 @@ from app.modules.departments.access import DepartmentAccess, load_access, valida
 from app.modules.departments.models import Department, DepartmentMember
 from app.modules.departments.schemas import (
     DepartmentInput,
+    DepartmentMemberAddition,
     DepartmentMemberPage,
+    DepartmentMembersAdded,
     DepartmentMemberView,
     DepartmentScopeMember,
     DepartmentScopePage,
@@ -87,7 +89,7 @@ async def direct_members(
     if department is None:
         raise HTTPException(404, "部门不存在")
     members = (
-        select(Membership, User, DepartmentMember.is_primary)
+        select(Membership, User)
         .select_from(DepartmentMember)
         .join(Membership, Membership.id == DepartmentMember.member_id)
         .join(User, User.id == Membership.user_id)
@@ -107,12 +109,76 @@ async def direct_members(
     ).all()
     return DepartmentMemberPage(
         items=[
-            DepartmentMemberView(member=member_view(member, user, actor.user), is_primary=primary)
-            for member, user, primary in rows
+            DepartmentMemberView(member=member_view(member, user, actor.user))
+            for member, user in rows
         ],
         total=total,
         page=page,
     )
+
+
+@router.post("/departments/{department_id}/members", response_model=DepartmentMembersAdded)
+async def add_direct_members(
+    tenant_id: UUID,
+    department_id: UUID,
+    payload: DepartmentMemberAddition,
+    request: Request,
+    db: DB,
+    _: Mutation,
+) -> DepartmentMembersAdded:
+    actor = await administrator(request, db, tenant_id, write=True)
+    await validate_departments(db, tenant_id, [department_id])
+    members = (
+        await db.scalars(
+            select(Membership).where(
+                Membership.tenant_id == tenant_id,
+                Membership.id.in_(payload.member_ids),
+                Membership.source != "platform",
+                Membership.status == "active",
+            )
+        )
+    ).all()
+    if len(members) != len(payload.member_ids):
+        raise HTTPException(422, "请选择当前组织的有效成员")
+    rows = await db.execute(
+        select(
+            DepartmentMember.member_id,
+            func.count(),
+            func.bool_or(DepartmentMember.department_id == department_id),
+        )
+        .where(
+            DepartmentMember.tenant_id == tenant_id,
+            DepartmentMember.member_id.in_(payload.member_ids),
+        )
+        .group_by(DepartmentMember.member_id)
+    )
+    assignments = {member_id: (count, already_added) for member_id, count, already_added in rows}
+    added = 0
+    for member in members:
+        count, already_added = assignments.get(member.id, (0, False))
+        if already_added:
+            continue
+        if count >= 100:
+            raise HTTPException(422, "所选成员中有人已加入 100 个部门")
+        db.add(
+            DepartmentMember(
+                tenant_id=tenant_id,
+                member_id=member.id,
+                department_id=department_id,
+            )
+        )
+        member.version += 1
+        record(
+            db,
+            actor,
+            "member.departments",
+            member.id,
+            "成员部门",
+            {"added_department_id": str(department_id)},
+        )
+        added += 1
+    await db.commit()
+    return DepartmentMembersAdded(added=added)
 
 
 @router.post("/departments/scope-preview", response_model=DepartmentScopePage)
@@ -260,18 +326,14 @@ async def member_departments(
 ) -> MemberDepartments:
     await administrator(request, db, tenant_id)
     member = await find_member(db, tenant_id, member_id)
-    rows = list(
+    ids = list(
         await db.scalars(
-            select(DepartmentMember)
+            select(DepartmentMember.department_id)
             .where(DepartmentMember.tenant_id == tenant_id, DepartmentMember.member_id == member_id)
             .order_by(DepartmentMember.department_id)
         )
     )
-    return MemberDepartments(
-        department_ids=[row.department_id for row in rows],
-        primary_department_id=next((row.department_id for row in rows if row.is_primary), None),
-        version=member.version,
-    )
+    return MemberDepartments(department_ids=ids, version=member.version)
 
 
 @router.put("/members/{member_id}/departments", response_model=MemberDepartments)
@@ -288,9 +350,19 @@ async def assign(
     if payload.version != member.version:
         raise HTTPException(409, "成员已被修改，请刷新后重试")
     await validate_departments(db, tenant_id, payload.department_ids)
+    current_ids = set(
+        await db.scalars(
+            select(DepartmentMember.department_id).where(
+                DepartmentMember.tenant_id == tenant_id, DepartmentMember.member_id == member_id
+            )
+        )
+    )
+    desired = set(payload.department_ids)
     await db.execute(
         delete(DepartmentMember).where(
-            DepartmentMember.tenant_id == tenant_id, DepartmentMember.member_id == member_id
+            DepartmentMember.tenant_id == tenant_id,
+            DepartmentMember.member_id == member_id,
+            DepartmentMember.department_id.in_(current_ids - desired),
         )
     )
     db.add_all(
@@ -298,9 +370,8 @@ async def assign(
             tenant_id=tenant_id,
             member_id=member_id,
             department_id=department_id,
-            is_primary=department_id == payload.primary_department_id,
         )
-        for department_id in payload.department_ids
+        for department_id in desired - current_ids
     )
     member.version += 1
     record(
@@ -309,10 +380,7 @@ async def assign(
         "member.departments",
         member_id,
         "成员部门",
-        {
-            "department_ids": ",".join(str(item) for item in payload.department_ids),
-            "primary_department_id": str(payload.primary_department_id or ""),
-        },
+        {"department_ids": ",".join(str(item) for item in payload.department_ids)},
     )
     result = payload.model_copy(update={"version": member.version})
     await db.commit()

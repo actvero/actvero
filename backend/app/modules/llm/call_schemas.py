@@ -123,6 +123,7 @@ class PolicySnapshotView(BaseModel):
 
 
 class WindowSnapshotView(BaseModel):
+    name: str | None = None
     kind: str | None
     points: str | None
     hours: int | None

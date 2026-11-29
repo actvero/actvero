@@ -35,11 +35,12 @@ export function AppSidebar() {
   const pathname = useLocation({ select: (location) => location.pathname })
   const platform = pathname.startsWith('/platform/')
   const groups = platform
-    ? platformNavigation()
+    ? platformNavigation(session?.local_login)
     : navigation(
         session?.organization?.role === 'administrator',
         session?.platform_edition === 'community' &&
-          session?.instance_administrator
+          session?.instance_administrator,
+        session?.local_login
       )
   const organizations = session?.organizations ?? []
   const canSwitch = Boolean(

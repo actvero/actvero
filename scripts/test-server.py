@@ -27,7 +27,7 @@ class ConfigureTests(unittest.TestCase):
             server.configure(args)
             env = server.load_env(args.env_file)
             self.assertEqual(env['ACTVERO_PLATFORM_EDITION'], 'saas')
-            self.assertEqual(env['ACTVERO_OIDC_ISSUER'], args.url + '/identity/realms/actvero')
+            self.assertEqual(env['ACTVERO_IDENTITY_BACKEND'], 'local')
             self.assertEqual(env['ACTVERO_WEB_SESSION_POLICY'], 'persistent')
             self.assertNotIn('__APP_DB_PASSWORD__', args.env_file.read_text())
             self.assertEqual(args.env_file.stat().st_mode & 0o777, 0o600)

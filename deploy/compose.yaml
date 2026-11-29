@@ -7,7 +7,7 @@ services:
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?Run make env}
       ACTVERO_DB_PASSWORD: ${ACTVERO_DB_PASSWORD}
-      KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
+      KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:-}
     ports: ["127.0.0.1:${ACTVERO_POSTGRES_PORT:-5494}:5432"]
     volumes: ["community-database:/var/lib/postgresql/data"]
     healthcheck:
@@ -16,20 +16,21 @@ services:
       timeout: 3s
       retries: 30
   keycloak:
+    profiles: [legacy-identity]
     image: quay.io/keycloak/keycloak:26.7.4
     command: ["start-dev", "--import-realm", "--spi-theme-static-max-age=-1", "--spi-theme-cache-themes=false", "--spi-theme-cache-templates=false"]
     environment:
       KC_DB: postgres
       KC_DB_URL: jdbc:postgresql://postgres:5432/actvero_identity
       KC_DB_USERNAME: actvero_identity
-      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:-}
       KC_HOSTNAME: http://127.0.0.1:${ACTVERO_KEYCLOAK_PORT:-5196}
       KC_HEALTH_ENABLED: "true"
-      KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_BOOTSTRAP_ADMIN_USERNAME}
-      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD}
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_BOOTSTRAP_ADMIN_USERNAME:-}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD:-}
       ACTVERO_APP_URL: ${ACTVERO_APP_URL}
-      ACTVERO_WEB_CLIENT_SECRET: ${ACTVERO_WEB_CLIENT_SECRET}
-      ACTVERO_PROVISIONER_CLIENT_SECRET: ${ACTVERO_PROVISIONER_CLIENT_SECRET}
+      ACTVERO_WEB_CLIENT_SECRET: ${ACTVERO_WEB_CLIENT_SECRET:-}
+      ACTVERO_PROVISIONER_CLIENT_SECRET: ${ACTVERO_PROVISIONER_CLIENT_SECRET:-}
     ports: ["127.0.0.1:${ACTVERO_KEYCLOAK_PORT:-5196}:8080"]
     volumes:
       - ../identity/bootstrap/actvero-realm.json:/opt/keycloak/data/import/actvero-realm.json:ro

@@ -14,8 +14,6 @@ WORKDIR /build/frontend
 COPY frontend/package.json frontend/pnpm-lock.yaml frontend/pnpm-workspace.yaml ./
 RUN --mount=type=cache,target=/pnpm/store pnpm install --frozen-lockfile --store-dir /pnpm/store --fetch-timeout 180000
 COPY frontend/ ./
-COPY scripts/build-identity-theme.py /build/scripts/build-identity-theme.py
-COPY identity/ /build/identity/
 # Frontend type checks share the canonical Skills icon catalog.
 COPY backend/app/modules/skills/assets/icons.json /build/backend/app/modules/skills/assets/icons.json
 RUN pnpm build
@@ -29,8 +27,13 @@ WORKDIR /app/backend
 COPY backend/pyproject.toml backend/uv.lock ./
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-dev --no-install-project
 
+FROM web-build AS legacy-theme
+COPY scripts/build-identity-theme.py /build/scripts/build-identity-theme.py
+COPY identity/ /build/identity/
+RUN pnpm build:identity
+
 FROM quay.io/keycloak/keycloak:26.7.4@sha256:82a77884f3af238beab1e7afd63b5f530e1b5c0590bd7aa60b40a40463e29b2c AS identity
-COPY --from=web-build --chown=keycloak:keycloak /build/identity/themes/actvero /opt/keycloak/themes/actvero
+COPY --from=legacy-theme --chown=keycloak:keycloak /build/identity/themes/actvero /opt/keycloak/themes/actvero
 COPY --chown=keycloak:keycloak identity/bootstrap/actvero-realm.json /opt/keycloak/data/import/actvero-realm.json
 
 FROM python-base AS app

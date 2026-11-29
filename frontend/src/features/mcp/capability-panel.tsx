@@ -51,7 +51,6 @@ import { Textarea } from '@/components/ui/textarea'
 import { RequestError, LoadingState } from '@/components/request-state'
 import { TokenEstimate, CopyButton } from './capability-controls'
 import { useCapabilities, useTokenCounts } from './capability-data'
-import { Presentation } from './presentation'
 import { SchemaFields } from './schema-fields'
 import {
   parseArguments,
@@ -116,7 +115,6 @@ export function CapabilityPanel({
                 : (service.counts[kind] ?? 0)}
             </TabsTrigger>
           ))}
-          <TabsTrigger value='presentation'>展示设置</TabsTrigger>
         </TabsList>
         {Object.entries(kindNames).map(([kind, label]) => (
           <TabsContent
@@ -204,12 +202,6 @@ export function CapabilityPanel({
             )}
           </TabsContent>
         ))}
-        <TabsContent value='presentation' className='pt-3'>
-          <Presentation
-            key={service.id + ':' + service.version}
-            service={service}
-          />
-        </TabsContent>
       </Tabs>
     </div>
   )

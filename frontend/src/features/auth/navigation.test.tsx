@@ -451,6 +451,28 @@ it('取消切换账号仍解释取消，不使用原身份静默进入后台', a
   expect(router.state.location.pathname).toBe('/login')
 })
 
+it.each([
+  { local: true, shown: '用户名', hidden: /^邮箱/ },
+  { local: false, shown: '邮箱', hidden: /^用户名/ },
+])(
+  '初始化表单只收集当前登录方式需要的$shown',
+  async ({ local, shown, hidden }) => {
+    vi.stubGlobal('fetch', async () =>
+      respond({
+        authenticated: false,
+        setup_complete: false,
+        setup_account_created: false,
+        local_login: local,
+      })
+    )
+    await show('/setup')
+    await expect
+      .element(page.getByRole('textbox', { name: shown }))
+      .toBeVisible()
+    expect(page.getByRole('textbox', { name: hidden }).query()).toBeNull()
+  }
+)
+
 it('已完成初始化后直接进入后台概览', async () => {
   vi.stubGlobal(
     'fetch',

@@ -119,7 +119,7 @@ function AssignmentDialog({
         <DialogHeader>
           <DialogTitle>分配额度策略</DialogTitle>
           <DialogDescription>
-            一个成员使用一套策略；未指定时继承组织默认策略。
+            自动匹配多套策略时，按当前可用积分最多的一套计算。单独指定后，只使用指定的策略。
           </DialogDescription>
         </DialogHeader>
         <div className='flex items-center gap-3'>
@@ -139,7 +139,7 @@ function AssignmentDialog({
         >
           <SelectionRow htmlFor={`${id}-inherit`}>
             <RadioGroupItem id={`${id}-inherit`} value='inherit' />
-            继承组织默认策略
+            按范围自动匹配
           </SelectionRow>
           <Input
             aria-label='搜索额度策略'

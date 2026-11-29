@@ -16,12 +16,10 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import type { ColumnDef } from '@tanstack/react-table'
-import { useState } from 'react'
-import { useTranslation } from 'react-i18next'
-
 import {
   DataTablePage,
   DataTableBulkActions,
@@ -31,7 +29,7 @@ import { ErrorState } from '@newapi/components/error-state'
 import { Button } from '@newapi/components/ui/button'
 import { Checkbox } from '@newapi/components/ui/checkbox'
 import { createServerError } from '@newapi/lib/server-error-message'
-
+import { useTranslation } from 'react-i18next'
 import { searchModels } from '../api'
 import { getNameRuleConfig } from '../constants'
 import { modelsQueryKeys } from '../lib'
@@ -39,6 +37,7 @@ import type { Model, Vendor } from '../types'
 import { vendorErrorMessage, type VendorOperation } from '../vendor-api'
 import { VendorOperationDialog } from './dialogs/vendor-operation-dialog'
 import { ModelMutateDrawer } from './drawers/model-mutate-drawer'
+import { useModels } from './models-provider'
 
 export function VendorLinkedModels({
   vendor,
@@ -49,6 +48,7 @@ export function VendorLinkedModels({
 }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const { renderParameters, renderMappings, renderAccess } = useModels()
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 10 })
   const [keyword, setKeyword] = useState('')
   const [model, setModel] = useState<Model | null>(null)
@@ -102,7 +102,7 @@ export function VendorLinkedModels({
       cell: ({ row }) => (
         <Button
           variant='link'
-          className='text-foreground h-auto max-w-72 min-w-0 justify-start p-0 font-mono'
+          className='h-auto max-w-72 min-w-0 justify-start p-0 font-mono text-foreground'
           title={row.original.model_name}
           onClick={() => setModel(row.original)}
         >
@@ -158,7 +158,7 @@ export function VendorLinkedModels({
   return (
     <div className='flex min-h-0 flex-1 flex-col gap-3 p-4'>
       <div className='flex flex-wrap items-center justify-between gap-2'>
-        <p className='text-muted-foreground text-sm'>
+        <p className='text-sm text-muted-foreground'>
           {t('{{count}} linked model records', {
             count: vendor.model_count ?? 0,
           })}
@@ -170,7 +170,11 @@ export function VendorLinkedModels({
             onNavigate(() => {
               void navigate({
                 to: '/models',
-                search: { section: 'metadata', vendor: [String(vendor.id)], page: 1 },
+                search: {
+                  section: 'metadata',
+                  vendor: [String(vendor.id)],
+                  page: 1,
+                },
               })
             })
           }}
@@ -178,7 +182,7 @@ export function VendorLinkedModels({
           {t('Open filtered model list')}
         </Button>
       </div>
-      <p className='text-muted-foreground text-xs'>
+      <p className='text-xs text-muted-foreground'>
         {t(
           'Linked records are counted once. Matching rules show their covered models separately.'
         )}
@@ -241,6 +245,9 @@ export function VendorLinkedModels({
           if (!open) setModel(null)
         }}
         currentRow={model}
+        renderParameters={renderParameters}
+        renderMappings={renderMappings}
+        renderAccess={renderAccess}
       />
       {operation && (
         <VendorOperationDialog
@@ -252,4 +259,3 @@ export function VendorLinkedModels({
     </div>
   )
 }
-

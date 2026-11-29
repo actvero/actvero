@@ -28,6 +28,7 @@ class Membership(Base):
     user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"), index=True)
     role: Mapped[str] = mapped_column(String(20), default="member")
     status: Mapped[str] = mapped_column(String(20), default="active")
+    directory_scope: Mapped[str | None] = mapped_column(String(64))
     source: Mapped[str] = mapped_column(String(20))
     version: Mapped[int] = mapped_column(default=1)
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -72,12 +73,14 @@ class MemberCreation(Base):
     __tablename__ = "member_creations"
     __table_args__ = (
         UniqueConstraint("tenant_id", "email"),
+        UniqueConstraint("tenant_id", "username"),
         CheckConstraint("role IN ('administrator', 'member')"),
     )
     id: Mapped[UUID] = mapped_column(primary_key=True)
     tenant_id: Mapped[UUID] = mapped_column(ForeignKey("tenants.id"))
     created_by: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
-    email: Mapped[str] = mapped_column(String(320))
+    username: Mapped[str | None] = mapped_column(String(100))
+    email: Mapped[str | None] = mapped_column(String(320))
     name: Mapped[str] = mapped_column(String(100))
     role: Mapped[str] = mapped_column(String(20))
     marker: Mapped[str] = mapped_column(String(64))

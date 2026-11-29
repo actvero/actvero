@@ -15,11 +15,10 @@ vi.mock('@/features/auth/session', () => ({
 
 afterEach(() => vi.unstubAllGlobals())
 
-it('树上勾选下级不改变上级，移除主部门后保存新的主部门', async () => {
+it('树上勾选下级不改变上级，移除一个部门后可以直接保存其余归属', async () => {
   await page.viewport(1440, 1024)
   const initial = {
     department_ids: ['east'],
-    primary_department_id: 'east',
     version: 3,
   }
   const fetcher = vi.fn(async (url: string, options: RequestInit) => {
@@ -75,12 +74,13 @@ it('树上勾选下级不改变上级，移除主部门后保存新的主部门'
     .toBeChecked()
   await userEvent.fill(search, '')
   await userEvent.click(tree.getByRole('checkbox', { name: '商品部' }))
+  await userEvent.click(tree.getByRole('checkbox', { name: '总部' }))
   const selected = dialog.getByRole('region', { name: '已选部门列表' })
   await userEvent.click(
     selected.getByRole('button', { name: '移除 华东运营组' })
   )
   await expect
-    .element(selected.getByText('主部门', { exact: true }))
+    .element(selected.getByRole('button', { name: '移除 商品部' }))
     .toBeVisible()
   await userEvent.click(
     dialog.getByRole('button', { name: '保存', exact: true })
@@ -90,8 +90,7 @@ it('树上勾选下级不改变上级，移除主部门后保存新的主部门'
     ([, request]) => request.method === 'PUT'
   )
   expect(JSON.parse(String(saved?.[1].body))).toEqual({
-    department_ids: ['goods'],
-    primary_department_id: 'goods',
+    department_ids: ['goods', 'root'],
     version: 3,
   })
 })

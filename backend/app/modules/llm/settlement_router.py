@@ -26,6 +26,7 @@ from app.modules.llm.reconciliation_schemas import (
 from app.modules.llm.router import administrator
 from app.modules.members.models import Membership
 from app.modules.members.service import record
+from app.modules.quota.schemas import QuotaWindowRule
 from app.modules.users.models import User
 
 router = APIRouter(prefix="/api/v1/llm", tags=["llm-settlement"])
@@ -34,7 +35,7 @@ account_router = APIRouter(prefix="/api/v1/account/llm", tags=["account-llm"])
 
 
 class WindowView(BaseModel):
-    rule: dict[str, Any]
+    rule: QuotaWindowRule
     used: str
     reserved: str
     remaining: str

@@ -20,11 +20,16 @@ from app.core.errors import register_error_handlers
 from app.modules.access_keys.router import router as access_keys_router
 from app.modules.account.router import router as account_router
 from app.modules.audit.router import router as audit_router
+from app.modules.auth.enterprise_router import router as enterprise_router
+from app.modules.auth.local import LocalIdentity
+from app.modules.auth.local_router import router as local_auth_router
 from app.modules.auth.oidc import IdentityProvider
 from app.modules.auth.router import router as auth_router
 from app.modules.client_distribution.router import public_router as update_feed_router
 from app.modules.client_distribution.router import router as distribution_router
 from app.modules.client_distribution.worker import monitor as monitor_distribution
+from app.modules.departments.directory_router import router as directory_sync_router
+from app.modules.departments.directory_worker import monitor as monitor_directory
 from app.modules.departments.router import router as departments_router
 from app.modules.desktop.router import router as desktop_router
 from app.modules.desktop.router import web_router as devices_router
@@ -92,7 +97,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
         database = Database(settings)
         application.state.database = database
-        application.state.identity_provider = IdentityProvider(settings)
+        # Provisioning and credential checks run in their own transactions while a
+        # business request holds its session. Give them an independent connection pool.
+        identity_db = Database(settings) if settings.identity_backend == "local" else None
+        application.state.identity_provider = (
+            LocalIdentity(settings, identity_db)
+            if identity_db is not None
+            else IdentityProvider(settings)
+        )
         from starlette.requests import Request
 
         from app.modules.llm.accounting_outbox import Outbox
@@ -115,12 +127,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             if settings.database_url and settings.client_distribution_worker_enabled
             else None
         )
+        directory_task = (
+            asyncio.create_task(monitor_directory(application))
+            if settings.database_url and identity_db
+            else None
+        )
         knowledge_task = (
             asyncio.create_task(monitor_knowledge(application)) if settings.database_url else None
         )
         try:
             yield
         finally:
+            if directory_task is not None:
+                directory_task.cancel()
+                await asyncio.gather(directory_task, return_exceptions=True)
             if knowledge_task is not None:
                 knowledge_task.cancel()
                 await asyncio.gather(knowledge_task, return_exceptions=True)
@@ -135,6 +155,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             if application.state.llm_gateway is not None:
                 application.state.llm_gateway.close()
             await stop(health_task)
+            if identity_db is not None:
+                await identity_db.close()
             await database.close()
 
     application = FastAPI(
@@ -258,6 +280,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     for business_router in (
         auth_router,
+        local_auth_router,
+        enterprise_router,
+        directory_sync_router,
         desktop_router,
         management_router,
         management_consent_router,

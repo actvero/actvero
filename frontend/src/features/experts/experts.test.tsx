@@ -354,26 +354,30 @@ it('发布确认使用已保存的修订号，并展示真实权限缺口', asyn
   })
 })
 
-it('配置未保存时可切换和保存范围，保留两边输入并用新修订号保存草稿', async () => {
+async function openScope() {
+  await userEvent.click(
+    page.getByRole('button', { name: '更多专家操作 周报专家' })
+  )
+  await userEvent.click(page.getByRole('menuitem', { name: '使用范围' }))
+}
+
+it('独立设置使用范围后，保留未保存的专家指令并用最新修订号保存草稿', async () => {
   const fetcher = await show()
   expect(
     page
       .getByRole('tab')
       .elements()
       .map((el) => el.textContent)
-  ).toEqual(['配置', '使用范围', '版本记录'])
+  ).toEqual(['配置', '版本记录'])
   await userEvent.fill(
     page.getByLabelText('工作指令'),
     '切换页签后需要保留的指令'
   )
-  await userEvent.click(page.getByRole('tab', { name: '使用范围' }))
+  await openScope()
   await userEvent.click(page.getByLabelText('谁可以使用这位专家'))
   await userEvent.click(
     page.getByRole('option', { name: '组织全员', exact: true })
   )
-  await userEvent.click(page.getByRole('tab', { name: '版本记录' }))
-  await expect.element(page.getByText('尚未发布版本')).toBeVisible()
-  await userEvent.click(page.getByRole('tab', { name: '使用范围' }))
   await expect
     .element(page.getByLabelText('谁可以使用这位专家'))
     .toHaveTextContent('组织全员')
@@ -387,8 +391,8 @@ it('配置未保存时可切换和保存范围，保留两边输入并用新修�
     )
     .toBe(1)
   await expect
-    .element(page.getByRole('tab', { name: '使用范围' }))
-    .toHaveAttribute('aria-selected', 'true')
+    .element(page.getByRole('dialog', { name: '周报专家 · 使用范围' }))
+    .not.toBeInTheDocument()
   await expect
     .element(page.getByRole('button', { name: '保存草稿' }))
     .toBeEnabled()
@@ -418,7 +422,7 @@ it('配置未保存时可切换和保存范围，保留两边输入并用新修�
 it('范围保存冲突不丢失配置草稿和范围选择', async () => {
   await show({ fail: true })
   await userEvent.fill(page.getByLabelText('工作指令'), '尚未保存的指令')
-  await userEvent.click(page.getByRole('tab', { name: '使用范围' }))
+  await openScope()
   await userEvent.click(page.getByLabelText('谁可以使用这位专家'))
   await userEvent.click(
     page.getByRole('option', { name: '组织全员', exact: true })
@@ -430,7 +434,7 @@ it('范围保存冲突不丢失配置草稿和范围选择', async () => {
   await expect
     .element(page.getByLabelText('谁可以使用这位专家'))
     .toHaveTextContent('组织全员')
-  await userEvent.click(page.getByRole('tab', { name: '配置' }))
+  await userEvent.click(page.getByRole('button', { name: '取消', exact: true }))
   await expect
     .element(page.getByLabelText('工作指令'))
     .toHaveValue('尚未保存的指令')
@@ -529,7 +533,7 @@ it('依赖卡片解释选项，工具选择仅保存当前专家并在切换页�
   expect(
     fetcher.mock.calls.filter(([, init]) => init.method !== 'GET')
   ).toHaveLength(0)
-  await userEvent.click(page.getByRole('tab', { name: '使用范围' }))
+  await userEvent.click(page.getByRole('tab', { name: '版本记录' }))
   await userEvent.click(page.getByRole('tab', { name: '配置' }))
   await expect.element(sum).not.toBeChecked()
   await userEvent.click(
@@ -619,7 +623,9 @@ it('已发布依赖问题独立提示，重新发布说明所选工具定义锁�
   await userEvent.click(page.getByRole('button', { name: '发布', exact: true }))
   await expect
     .element(
-      page.getByText('本次发布锁定所选工具及当时开放的提示词、资源和资源模板', { exact: false })
+      page.getByText('本次发布锁定所选工具及当时开放的提示词、资源和资源模板', {
+        exact: false,
+      })
     )
     .toBeVisible()
   await expect
