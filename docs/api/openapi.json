@@ -26634,7 +26634,7 @@
           "password": {
             "format": "password",
             "maxLength": 128,
-            "minLength": 12,
+            "minLength": 6,
             "title": "Password",
             "type": "string",
             "writeOnly": true

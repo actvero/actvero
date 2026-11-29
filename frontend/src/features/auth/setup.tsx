@@ -25,7 +25,7 @@ const setupSchema = z
     organization_name: z.string().trim().max(60),
     name: z.string().trim().min(1, '请填写姓名').max(100),
     email: z.email('请填写有效邮箱'),
-    password: z.string().min(12, '密码至少 12 个字符').max(128),
+    password: z.string().min(6, '密码至少 6 个字符').max(128),
     confirm: z.string(),
   })
   .refine((value) => value.password === value.confirm, {
@@ -60,14 +60,7 @@ export function SetupPage() {
   if (session?.setup_complete) return <Navigate to='/console' replace />
   if (session?.setup_account_created) return <Navigate to='/login' replace />
   return (
-    <AuthLayout
-      title={`初始化 ${brand.name}`}
-      description={
-        isSaas
-          ? '创建第一个平台运营人员，开始管理组织。'
-          : '创建组织和第一名管理员，开始使用。'
-      }
-    >
+    <AuthLayout title={`初始化 ${brand.name}`} variant='setup'>
       <Form {...form}>
         <form
           className='flex flex-col gap-4'
@@ -127,12 +120,6 @@ export function SetupPage() {
               )}
             />
           ))}
-          <p className='text-sm text-muted-foreground'>
-            密码至少 12 个字符。
-            {isSaas
-              ? ' 创建后将成为平台运营人员，再由平台后台创建组织。'
-              : ' 创建后将跳转到登录页。'}
-          </p>
           {register.isError && <RequestError error={register.error} />}
           {register.isError && (
             <Button

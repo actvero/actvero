@@ -13,6 +13,8 @@ docker compose up --build -d --wait --wait-timeout 240
 
 环境生成器创建随机凭据和权限受限的 `.env`，已有文件保持不变。默认社区模式，访问 http://127.0.0.1:5194/console 初始化组织与首位管理员。SaaS 模式在首次启动前设置 `ACTVERO_PLATFORM_EDITION=saas`，按 [开通说明](PLATFORM-ONBOARDING.md) 初始化。
 
+首次初始化的管理员密码支持 6～128 个字符。新安装的 Keycloak realm 默认要求密码至少 6 个字符。升级已有实例会保留原 realm 策略；如已配置更高要求，请按该策略设置密码。
+
 | 服务 | 默认本机入口 | 用途 |
 | --- | --- | --- |
 | app | 5194 | Web 与 API |

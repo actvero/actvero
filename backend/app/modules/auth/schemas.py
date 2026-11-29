@@ -72,7 +72,7 @@ class SetupRegistration(BaseModel):
     organization_name: str | None = Field(default=None, max_length=60)
     name: str = Field(min_length=1, max_length=100)
     email: EmailStr
-    password: SecretStr = Field(min_length=12, max_length=128)
+    password: SecretStr = Field(min_length=6, max_length=128)
 
 
 class SetupResult(BaseModel):

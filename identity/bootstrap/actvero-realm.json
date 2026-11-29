@@ -131,7 +131,7 @@
       }
     }
   ],
-  "passwordPolicy": "length(12)",
+  "passwordPolicy": "length(6)",
   "registrationEmailAsUsername": true,
   "loginWithEmailAllowed": true,
   "editUsernameAllowed": false,

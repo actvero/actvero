@@ -19,7 +19,7 @@ export function AuthLayout({
   title: string
   description?: string
   children: ReactNode
-  variant?: 'standard' | 'invitation'
+  variant?: 'standard' | 'invitation' | 'setup'
 }) {
   return (
     <main
