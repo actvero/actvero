@@ -39,6 +39,8 @@ from app.modules.tenants.models import Tenant
         "114i_cli_settings",
         "122q_gateway_parameters",
         "123r_workbench_runtime_config",
+        "137c_integration_read_write",
+        "142_member_applications",
     ],
 )
 async def test_both_migration_branches_upgrade_with_data_preserved(start):
@@ -112,21 +114,19 @@ async def test_both_migration_branches_upgrade_with_data_preserved(start):
                 await connection.execute(text("SELECT version_num FROM alembic_version"))
             ).scalars().all() == [head]
             for table, rows in preserved.items():
-                projection = (
-                    "to_jsonb(t) - 'department_grants'" if table == "skills" else "to_jsonb(t)"
-                )
+                for row in rows:
+                    if table == "skills":
+                        row.setdefault("department_grants", [])
+                    if table == "tenants":
+                        row.setdefault("directory_sync_due", None)
                 assert (
                     list(
                         (
-                            await connection.execute(text(f'SELECT {projection} FROM "{table}" t'))
+                            await connection.execute(text(f'SELECT to_jsonb(t) FROM "{table}" t'))
                         ).scalars()
                     )
                     == rows
                 )
-                if table == "skills":
-                    assert (
-                        await connection.scalar(text("SELECT department_grants FROM skills")) == []
-                    )
             for table in [
                 "skills",
                 "skill_categories",
@@ -139,6 +139,8 @@ async def test_both_migration_branches_upgrade_with_data_preserved(start):
                 "expert_categories",
                 "platform_operators",
                 "organization_opening_flows",
+                "member_applications",
+                "integration_resource_sources",
             ]:
                 assert await connection.scalar(
                     text("SELECT to_regclass(:name)"), {"name": f"{schema}.{table}"}
